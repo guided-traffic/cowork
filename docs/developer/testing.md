@@ -658,6 +658,7 @@ deprecated value that is set and the value replacing it ([`NOTES.txt`](../../dep
 | `DEX_PORT`, `DEX_IMAGE`, `DEX_CONTAINER` | `make dex-up`, `make test-integration` | Where and what to start locally; the issuer follows the port |
 | `CONTAINER_BIND` | `make postgres-up`, `make postgres-tls-up`, `make minio-up`, `make dex-up` | The address the containers publish their ports on, `127.0.0.1` by default |
 | `CI` | vitest through `ng test`; the end-to-end suite | Non-interactive reporter and no watch; in the suite two workers and `test.only` refused |
+| `VITEST_MAX_WORKERS` | vitest through `ng test` | The most test files run at once; unset, vitest takes the CPUs Node reports less one. The `frontend` CI job sets `2` ([ci-and-release.md](ci-and-release.md)) |
 | `POSTGRES_PORT`, `POSTGRES_IMAGE`, `POSTGRES_CONTAINER` | `make postgres-up` | Where and what to start locally |
 | `POSTGRES_TLS_PORT`, `POSTGRES_TLS_CONTAINER`, `POSTGRES_TLS_CA` | `make postgres-tls-up`, `make test-integration` | Where to start the PostgreSQL that serves TLS — the image is `POSTGRES_IMAGE` — and where its authority's certificate is copied, which the tests are given |
 | `MINIO_PORT`, `MINIO_IMAGE`, `MINIO_CONTAINER`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | `make minio-up`, `make test-integration` | Where and what to start locally, and the keys the tests are given |

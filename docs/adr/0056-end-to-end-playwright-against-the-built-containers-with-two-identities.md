@@ -115,8 +115,11 @@ built binary, no browser). Every smoke path runs in both colour schemes; a dark-
 screenshot comparison catches regressions at a coarse threshold, not pixel-perfect.
 
 **D4 — A required gate** ([ADR 0003](0003-test-and-ci-policy.md) D4): the `e2e` CI job runs
-after `container-malware-scan`, reuses its images as artefacts, has a ten-minute budget, and
-uploads trace and video on failure. `semantic-release` lists it in `needs:`.
+after `container-malware-scan`, reuses its images as artefacts, has a ~~ten-minute~~ budget
+*(amended 2026-12-07: twenty minutes; on the `self-hosted` runner pool, pods of one requested CPU
+on shared nodes, finished jobs took 5.8 to 9.9 minutes and five were cancelled at ten, one of
+them, run 47785671110, with every test that had run passing)*, and uploads trace and video on
+failure. `semantic-release` lists it in `needs:`.
 
 **D5 — Three tiers, three budgets, all continuous.** Unit (Go and vitest on jsdom, seconds,
 on every save and every push), integration (PostgreSQL, Dex, MinIO as services, under a

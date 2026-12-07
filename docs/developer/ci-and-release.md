@@ -26,7 +26,7 @@ is the exception to the pull request: an administrator pushes it directly to `ma
 `[skip ci]` in the message (ADR 0073 D2). Release tags `v*` are created,
 moved or deleted only by that App (the ruleset `release tags`).
 
-Four jobs need more explanation than their targets:
+Five jobs need more explanation than their targets:
 
 - **`linter`** (Code Linting) runs `make lint` and then `make generate-check`: the generated
   files — the bundled API document, the oapi-codegen and sqlc output, the problem-code enum and
@@ -58,11 +58,16 @@ Four jobs need more explanation than their targets:
   ([testing.md](testing.md#end-to-end-tests)). It installs `make`, `libatomic1`, `curl` and
   `openssl` with `sudo apt-get` and the browsers with `make e2e-browsers
   PLAYWRIGHT_INSTALL_FLAGS=--with-deps`; the stack runs on the job's Docker daemon with its two
-  ports on `127.0.0.1`, which the runner reaches as the integration job reaches Silo and Dex. Ten
-  minutes are its budget (`timeout-minutes`, ADR 0056 D4). A failed or cancelled run uploads
+  ports on `127.0.0.1`, which the runner reaches as the integration job reaches Silo and Dex.
+  Twenty minutes are its budget (`timeout-minutes`, ADR 0056 D4): on 2026-12-07 the finished jobs
+  took 5.8 to 9.9 minutes, the suite itself 3.5 to 7.2. A failed or cancelled run uploads
   `e2e-results` — traces, videos, screenshots, the containers' logs and the HTML report, kept a
-  week — and `make e2e-down` runs `if: always()` for a run the budget cut short. **Not run on a
-  runner yet**: the job's first run is its first proof, its duration included.
+  week — and `make e2e-down` runs `if: always()` for a run the budget cut short.
+- **`frontend`** runs the unit tests with `VITEST_MAX_WORKERS=2`. Vitest starts
+  `os.availableParallelism() - 1` workers; a runner pod requests one CPU and has no CPU limit, so
+  Node, which reads only a CPU quota, sees the node's 32 CPUs and Vitest started 31 workers. On a
+  busy node they shared about one CPU, and 29 to 78 tests a run failed, timed out at 15 seconds.
+  The cap is set in the job only; `make frontend-test` keeps Vitest's default on a developer's machine.
 
 **"Release Docker & Helm"** ([`build.yml`](../../.github/workflows/build.yml)) runs on the
 published release: builds and pushes `guidedtraffic/cowork-backend:<version>` and
