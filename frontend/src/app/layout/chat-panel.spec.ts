@@ -65,6 +65,14 @@ describe('ChatPanel', () => {
     TestBed.configureTestingModule({ providers: [{ provide: ChatService, useValue: chat }] });
   });
 
+  // TestBed's teardown removes the root elements it made by their id, `root<n>`; the panel's
+  // host binding replaces that id with `chat-panel`, so the teardown leaves the panel in the
+  // document. Test files share one document (the unit-test builder does not isolate them), and
+  // a later file would find its alerts.
+  afterEach(() => {
+    for (const leftover of document.querySelectorAll('#chat-panel')) leftover.remove();
+  });
+
   async function render(): Promise<void> {
     fixture = TestBed.createComponent(ChatPanel);
     panel = fixture.nativeElement as HTMLElement;

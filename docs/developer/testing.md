@@ -416,6 +416,12 @@ reports under `frontend/coverage/frontend/`: `text-summary` on the console, `lco
 (`runnerConfig` in `angular.json`), because a component test that renders a page took 5.4 s on a
 shared CI runner under coverage and failed a run that was otherwise green.
 
+The builder does not isolate test files: the files a worker runs share one jsdom document, so what
+one file leaves in `document.body` a later one finds, and which files meet depends on the number of
+workers (`VITEST_MAX_WORKERS`). TestBed's teardown removes the root elements it made by their id,
+`root<n>`; a component whose host binds an `id` of its own keeps its element in the document, and
+its spec removes it in `afterEach` ([`chat-panel.spec.ts`](../../frontend/src/app/layout/chat-panel.spec.ts)).
+
 | Pattern | Where |
 |---|---|
 | `provideHttpClient()` + `provideHttpClientTesting()`, `HttpTestingController.expectOne(url).flush(...)`, `http.verify()` in `afterEach` | [`app.spec.ts`](../../frontend/src/app/app.spec.ts), [`version.service.spec.ts`](../../frontend/src/app/core/version.service.spec.ts) |
