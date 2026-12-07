@@ -236,4 +236,4 @@ also ran the chart behind ingress-nginx in a kind cluster.
 The two Makefile managers in `renovate.json` were matched against the `Makefile` locally; no
 Renovate run has confirmed them yet.
 | Angular | `frontend/package.json` | Renovate, one grouped PR ("Angular"); majors by hand; TypeScript stays in Angular's peer range |
-| semantic-release | `package.json` | Renovate; the `release-tooling` job proves the set |
+| semantic-release | `package.json`; the commit analyzer and the release notes generator are the ones semantic-release brings, never pinned at the root, where a pin would shadow them and pair the preset with an older `conventional-changelog-writer` | Renovate; the `release-tooling` job proves the set |
