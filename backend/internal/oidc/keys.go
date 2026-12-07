@@ -50,7 +50,7 @@ var errNoKey = errors.New("no key of the issuer verifies the token's signature")
 // VerifySignature checks the token's signature with the cached keys, and with
 // the keys fetched again when none of them verifies it.
 func (k *keySet) VerifySignature(ctx context.Context, raw string) ([]byte, error) {
-	jws, err := jose.ParseSigned(raw, k.algs)
+	jws, err := jose.ParseSignedCompact(raw, k.algs)
 	if err != nil || len(jws.Signatures) != 1 {
 		return nil, errors.New("the token is no signed JWT of an accepted algorithm")
 	}
