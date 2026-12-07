@@ -8,7 +8,7 @@ the backend and the frontend locally and the two images together behind a stand-
 
 | Tool | Version | Why |
 |---|---|---|
-| Go | 1.27 (`backend/go.mod`: 1.27.2; the toolchain downloads it if yours is older) | the backend, its generators and tools |
+| Go | 1.27 (`backend/go.mod`: 1.27.4; the toolchain downloads it if yours is older) | the backend, its generators and tools |
 | Node.js + npm | 26 (`NODE_VERSION` in the workflow's frontend job; `node:26-alpine` in the Containerfile); the workflow's release jobs use the current LTS | the frontend and the release tooling |
 | Docker | any recent | `make postgres-up`, `make postgres-tls-up`, `make minio-up`, `make dex-up`, `make docker-build`, `make e2e` |
 | Helm | 3 or 4 (CI installs 4.3.0) | `make helm-lint`, `make helm-template` |
