@@ -67,7 +67,7 @@ TEST_DATABASE_TLS_URL ?= postgres://postgres:postgres@localhost:$(POSTGRES_TLS_P
 # runs `silo server /data` for the command `server /data`. The keys are
 # development values.
 # renovate: datasource=docker depName=docker.io/pgsty/silo
-MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-10-18T00-00-00Z@sha256:2636fc4155d9a7e41ff58cdb65ddd13ba9304e67184e13c25bc5cb34016269d7
+MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
 MINIO_CONTAINER ?= cowork-minio
 MINIO_PORT ?= 9000
 MINIO_ACCESS_KEY ?= cowork
