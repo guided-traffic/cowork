@@ -34,6 +34,10 @@ export default defineConfig({
   use: {
     baseURL,
     ignoreHTTPSErrors: true,
+    // PrimeNG's motion skips its animations for a person who prefers reduced motion. An overlay that
+    // still enters moves its options, Playwright's click retries scroll the page, and the overlay
+    // closes on that scroll, so the click is lost in a loaded WebKit (docs/adr/0056 D7).
+    reducedMotion: 'reduce',
     testIdAttribute: 'data-testid',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',

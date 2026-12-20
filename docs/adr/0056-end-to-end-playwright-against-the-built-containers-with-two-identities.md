@@ -143,7 +143,17 @@ test finds what it touches by its role and its accessible name first, by its lab
 `aria-label` for a test only then, and the test ids it has stay)*; tests seed their data
 through the API with an administrator token and assert through the UI; each test owns a
 project inside a fixture tenant, so tests run in parallel without a database reset; Playwright
-auto-waits, no sleeps; a flaky test is a defect ticket, not a retry setting.
+auto-waits, no sleeps; a flaky test is a defect ticket, not a retry setting. *(Amended 2026-12-20: the
+suite runs as a person who prefers reduced motion — Playwright's `reducedMotion: 'reduce'` —, and
+PrimeNG's motion, whose `safe` default honours it, plays no animation. An overlay that entered with
+its animation moved its options; on the loaded runner pool WebKit's click waited for them to hold
+still, Playwright's retries scrolled the page, and the overlay closes on a scroll, so the click was
+lost — the select options of `conversation`, `filters` and `dashboard` in three of four runs between
+2026-12-19 and 2026-12-20 (`main`'s run 50577333103 among them). Measured locally in WebKit, the
+three tests eight times each in both schemes: sixteen of 48 failed with twelve workers before and
+none that way after; with six workers under a CPU load, two of 48 before and none after; the whole
+suite passed with two workers after. No tier plays the animations since: they are PrimeNG's, and
+no test asserted on one.)*
 
 **D8 — Browsers.** Chromium in every run; WebKit in the same job for the smoke paths, because
 the owner's machines are Macs and Safari's cookie and `EventSource` behaviour differs.

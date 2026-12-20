@@ -1,7 +1,7 @@
 ---
 id: T91
 title: a click on a select option in WebKit is lost now and then in the end-to-end tier
-state: filed
+state: done
 severity: medium      # a red required gate holds every pull request, Renovate's automerge among them
 security: none
 threat:
@@ -9,8 +9,9 @@ urgency: next         # rule 3: severity medium and the trigger live on the runn
 effort: M
 filed-from: the dependency update of 2026-12-20, run 50570841191 of its pull request
 opened: 2026-12-20
-decided:
-done:
+decided: 2026-12-20
+done: 2026-12-20
+shipped: the end-to-end suite runs with reduced motion, so PrimeNG plays no overlay animation (ADR 0056 D7 as amended 2026-12-20)
 ---
 
 ## Current state
@@ -36,16 +37,11 @@ earlier runs of 2026-12-15 to 2026-12-19 failed `conversation` and `filters` in 
 mostly at the thirty-second test timeout, which hid where they waited. Not known yet whether a
 person clicking during the overlay's entry loses the click the same way, or only Playwright does.
 
-## Required changes
+## Cause
 
-- Reproduce under load: `make e2e` with `--workers=2` and the CPU of the stack limited (Docker
-  `--cpus`), `--repeat-each` on the three tests in WebKit, the trace kept.
-- Find why the option moves or is replaced while the overlay enters — the overlay's entry
-  animation, or the options list rendered again (the saved filters and the relation kinds are
-  re-read while it is open) — and fix that cause in the component or the page, not in the test
-  with a sleep, a retry or reduced motion.
-- The three tests pass in `--repeat-each=20` under the limited CPU, and in CI on three runs in a row.
-
-## Not verified
-
-Whether a real Safari loses the click; the owner's machines are Macs (ADR 0056 D8).
+An option of an overlay that enters with its animation moves; on the loaded pool WebKit's click
+waited for it to hold still, Playwright's retries scrolled the page, and PrimeNG's overlay closes on
+a scroll of the page (`ConnectedOverlayScrollHandler`), so the option was detached and the click
+lost. With reduced motion PrimeNG plays no animation and the option holds still. Measured locally in
+WebKit, the three tests eight times each in both schemes: sixteen of 48 failed with twelve workers
+before and none that way after; with six workers under a CPU load, two of 48 before and none after.

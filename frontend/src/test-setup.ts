@@ -9,7 +9,7 @@
  * the animation (its motion's `safe` default), and a dialog leaves the DOM in the same change, as
  * the tests read it. jsdom answers every `prefers-reduced-motion` query with `no-preference` and
  * takes no option for it, so the query is answered here; every other query is jsdom's own. The
- * animations themselves run in the end-to-end suite, in real browsers.
+ * end-to-end suite runs with reduced motion too (docs/adr/0056 D7): no tier plays the animations.
  *
  * A test that replaces `window.matchMedia` puts back what it found (`vi.stubGlobal` with
  * `vi.unstubAllGlobals`, or the property's descriptor), never deletes it.
