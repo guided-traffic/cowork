@@ -22,6 +22,12 @@ and is not yet a required check of `main`; adding it is the owner's change to th
 **Built** 2026-10-06, at the owner's word: `End-to-End Tests` is the fourteenth required check of
 `main`, added through the GitHub API, bound to the GitHub Actions app like the others, and read
 back with the bypass list and the other rules unchanged.
+**Built** 2026-12-20, at the owner's word: the merge queue of D1 as amended — the rule `merge_queue`
+(squash, all entries green, five built and five merged at most, one at least, five minutes' wait,
+sixty minutes for a build to report) added to the ruleset `main` and the up-to-date requirement of its
+required checks turned off, through the GitHub API and read back with the fourteen checks, the bypass
+list and the other rules unchanged; `release.yml` runs on `merge_group`. The first pull request through
+the queue is the one that wrote this paragraph.
 
 ## Context
 
