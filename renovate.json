@@ -19,14 +19,14 @@
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "branchConcurrentLimit": 0,
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "conflicted",
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
   ],
   "packageRules": [
     {
-      "description": "Grouping: the minor and patch updates of each ecosystem arrive as one pull request, so a night's updates run one pipeline each instead of one per package and land one after another under the ruleset's up-to-date rule (ADR 0073 D1); the narrower groups below (Go version, golang.org/x, Angular) take their members out again",
+      "description": "Grouping: the minor and patch updates of each ecosystem arrive as one pull request, so a night's updates run one pipeline each instead of one per package; main's merge queue lands them (ADR 0073 D1); the narrower groups below (Go version, golang.org/x, Angular) take their members out again",
       "matchManagers": [
         "gomod"
       ],

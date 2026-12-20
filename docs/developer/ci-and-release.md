@@ -87,12 +87,18 @@ no check of a pull request: a build that breaks on one platform shows only there
 build-mcp` with `GOOS=` and `GOARCH=` reproduces it locally.
 
 **Renovate** ([`renovate.yml`](../../.github/workflows/renovate.yml), [`renovate.json`](../../renovate.json))
-runs every three hours on a self-hosted runner: minor and patch updates automerge after CI, majors wait
+runs daily on a self-hosted runner: minor and patch updates automerge after CI, majors wait
 for a review (except GitHub Actions). The minor and patch updates of an ecosystem come as one pull
 request — `Go modules`, `frontend npm`, `release tooling`, `GitHub Actions`, `tools and images`, and
-the narrower `Go version` and `Angular` —, and a pull request that fell behind `main` is rebased at the
-next run (`rebaseWhen: behind-base-branch`), since the ruleset merges only an up-to-date branch
-([ADR 0003](../adr/0003-test-and-ci-policy.md) D9). Every action is named by a version tag, never a branch and
+the narrower `Go version` and `Angular` ([ADR 0003](../adr/0003-test-and-ci-policy.md) D9).
+
+**The merge queue of `main`** ([ADR 0073](../adr/0073-main-is-protected-by-a-ruleset-every-job-required-admins-may-bypass.md)
+D1): a pull request with green checks and auto-merge on — Renovate's turn it on — enters the queue;
+"Test and Release" runs again as `merge_group` on `main` with the entries ahead of it, up to five built
+and merged together, and what passes is squashed onto `main`. No branch has to be up to date, so
+nothing waits for a rebase; a conflicted Renovate branch is rebased at Renovate's next run. A job that
+must not run in the queue says so with `github.event_name`; today only the release steps and the
+pull request's coverage comment do. Every action is named by a version tag, never a branch and
 never a commit SHA
 ([ADR 0061](../adr/0061-images-are-published-to-docker-hub-the-runners-secrets-and-pages-are-verified.md)
 D7): its major where the action publishes one (`actions/checkout@v7`), else its full release

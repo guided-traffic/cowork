@@ -97,8 +97,10 @@ dependencies moving with the automerge rules in [`renovate.json`](../../renovate
 and patch after CI, major by hand except GitHub Actions. *(Amended 2026-12-20: the minor and patch
 updates of an ecosystem arrive as one grouped pull request — Go modules, the frontend's npm, the
 release tooling, GitHub Actions, and the Makefile's tools and images with the base images and the
-chart's image values, beside the narrower Go version and Angular groups —; a pull request behind
-`main` is rebased (`rebaseWhen: behind-base-branch`); Renovate runs every three hours. Thirty-seven
+chart's image values, beside the narrower Go version and Angular groups —; ~~a pull request behind
+`main` is rebased (`rebaseWhen: behind-base-branch`); Renovate runs every three hours~~ *(superseded
+the same day by the owner's merge queue, ADR 0073 D1: the queue tests a pull request on top of
+`main`, so Renovate rebases a conflicted branch only, and runs daily again)*. Thirty-seven
 pull requests had piled up by 2026-12-19, every one behind `main`: the ruleset merges only an
 up-to-date branch ([ADR 0073](0073-main-is-protected-by-a-ruleset-every-job-required-admins-may-bypass.md)
 D1), `rebaseWhen: conflicted` never brought one up to date, and some ten pipelines at once on the
