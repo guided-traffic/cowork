@@ -17,12 +17,12 @@ actions (`actions/*`) only, with the workflow's job token.
 |---|---|---|---|
 | [`release.yml`](../../.github/workflows/release.yml) `container-malware-scan`, one leg per image | every push to `main`, every pull request for `main` — Renovate's among them —, a manual start | `DOCKERHUB_PAT`, the token the release build publishes `guidedtraffic/cowork-backend` and `guidedtraffic/cowork-frontend` with; the workflow's job token: `contents` read, `pull-requests` and `issues` write | `docker/setup-buildx-action@v4` (before the login), `docker/login-action@v4`, `docker/build-push-action@v7`, `aquasecurity/trivy-action@v0.36.0` twice |
 | `release.yml` `helm` | the same | the workflow's job token | `azure/setup-helm@v5` |
-| `release.yml` `coverage-report` | the same | job token: `contents` read, `pull-requests` write | `marocchino/sticky-pull-request-comment@v3`, on a pull request |
+| `release.yml` `coverage-report` | the same | job token: `contents` read, `pull-requests` write | `marocchino/sticky-pull-request-comment@v4`, on a pull request |
 | `release.yml` `semantic-release` | a push to `main` | `APP_CLIENT_ID` and `APP_PRIVATE_KEY` in the step that makes the GitHub App installation token, and the token, with `contents` write, from then on; job token: `contents`, `issues`, `pull-requests` and `id-token` write | none; the release tooling's npm packages from [`package-lock.json`](../../package-lock.json), installed by `npm ci` and then checked by `npm audit signatures`, before semantic-release runs |
 | [`build.yml`](../../.github/workflows/build.yml) `build`, one leg per image | a published release | `DOCKERHUB_PAT`, `PRIMEUI_LICENSE`; the workflow's job token: `contents`, `pages`, `attestations` and `id-token` write, `actions` read — the job declares no `permissions:` of its own | `docker/setup-qemu-action@v4` and `docker/setup-buildx-action@v4` (before the login), `docker/login-action@v4`, `docker/metadata-action@v6`, `docker/build-push-action@v7`, `anchore/sbom-action@v0`, `softprops/action-gh-release@v3`, `docker/scout-action@v1`, which takes `DOCKERHUB_PAT` as its input `dockerhub-password` |
 | `build.yml` `release-mcp` | a published release | job token: `contents`, `id-token` and `attestations` write | `softprops/action-gh-release@v3` |
 | `build.yml` `release-helm-gh` | a published release | job token: `contents` and `pages` write | `azure/setup-helm@v5`, `softprops/action-gh-release@v3` |
-| [`renovate.yml`](../../.github/workflows/renovate.yml) `renovate` | every night at 02:00 Berlin time, a manual start | the GitHub App installation token with every permission of the App — the step that makes it passes no `permission-*` input | `renovatebot/github-action@v46.3.7`, which takes that token as its input `token` |
+| [`renovate.yml`](../../.github/workflows/renovate.yml) `renovate` | every three hours, Berlin time, a manual start | the GitHub App installation token with every permission of the App — the step that makes it passes no `permission-*` input | `renovatebot/github-action@v48.0.3`, which takes that token as its input `token` |
 
 A third-party action reaches more than its inputs:
 
@@ -35,7 +35,7 @@ A third-party action reaches more than its inputs:
   checkout's git configuration (`persist-credentials` defaults to `true`), and
   `docker/metadata-action@v6`, `docker/build-push-action@v7`, `anchore/sbom-action@v0`,
   `softprops/action-gh-release@v3`, `docker/scout-action@v1`,
-  `marocchino/sticky-pull-request-comment@v3`, `azure/setup-helm@v5` and
+  `marocchino/sticky-pull-request-comment@v4`, `azure/setup-helm@v5` and
   `aquasecurity/trivy-action@v0.36.0` (its input `token-setup-trivy`) take it as an input that
   defaults to `${{ github.token }}` — read in each action's manifest at the tag the workflows name,
   on 2026-10-06, and the last on 2026-10-07.
@@ -48,7 +48,7 @@ A third-party action reaches more than its inputs:
 ## How an action is named
 
 Every `uses:` of the three workflows names a version tag — a major (`actions/checkout@v7`) or a
-full release (`aquasecurity/trivy-action@v0.36.0`, `renovatebot/github-action@v46.3.7`) — never a
+full release (`aquasecurity/trivy-action@v0.36.0`, `renovatebot/github-action@v48.0.3`) — never a
 branch and never a commit SHA (ADR 0061 D7). A tag is followed wherever its repository points it,
 at the job's next run, and the workflow file names the same tag before and after. Renovate's
 github-actions manager moves the tags to new releases, and its pull requests for actions merge

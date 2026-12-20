@@ -407,7 +407,7 @@ describe('NewTokenDialog', () => {
     });
 
     it('show what each one lets an agent do beside its name when the list is open', async () => {
-      // The overlay of a select asks the browser whether the screen is a small one; jsdom cannot say.
+      // The overlay of a select asks the browser whether the screen is a small one; it is not.
       vi.stubGlobal(
         'matchMedia',
         vi.fn().mockReturnValue({

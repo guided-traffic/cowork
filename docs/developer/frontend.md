@@ -63,7 +63,12 @@ component or its `loading` input; several choices are `<p-select [multiple]="tru
 components no longer take `styleClass`; put `class` on the host (`<p-table class="tickets">`), and
 reach inner parts with `:host ::ng-deep`. `p-inputicon` takes its icon as `class`. A `p-select`
 is named with `ariaLabelledBy` or `ariaLabel`, because its focusable element is a combobox span a
-wrapping `<label>` cannot name. A `<form>` that holds a `p-selectbutton` is `ngNoForm` and handles
+wrapping `<label>` cannot name. An option of a `p-select` with an `#item` template is named by the
+template's content, not by `optionLabel` (since PrimeNG 22.1.3); a template that shows more than the
+label, or other words, puts the label first in a visually hidden span and marks the parts
+`aria-hidden` — the parent picker's options read the key and the title, another team's name
+before the key (`headLabel`), as the link's suggestions do ([`parent-picker.ts`](../../frontend/src/app/features/ticket/parent-picker.ts)). A
+`p-autocomplete` still names a suggestion by its `optionLabel`. A `<form>` that holds a `p-selectbutton` is `ngNoForm` and handles
 `(submit)` itself: the select button keeps an `ngModel` per option in its own template, which
 cannot register with an `NgForm` of the page and warns (NG01354) in development builds. A
 confirmation is [`ConfirmDialog`](../../frontend/src/app/shared/confirm-dialog.ts),

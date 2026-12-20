@@ -825,16 +825,24 @@ describe('ChatPanel', () => {
     });
 
     it('shows where the focus is with a ring of the primary colour inside it', async () => {
-      await render();
+      // jsdom resolves a variable in a computed style, as a browser does; the theme's is not loaded.
+      document.documentElement.style.setProperty('--p-primary-color', 'rgb(1, 2, 3)');
+      try {
+        await render();
 
-      // The focus shows where the keyboard moved it: jsdom tells that from the last key pressed.
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
-      log().focus();
+        // The focus shows where the keyboard moved it: jsdom tells that from the last key pressed.
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        log().focus();
 
-      expect(document.activeElement).toBe(log());
-      // jsdom keeps a shorthand that holds a variable as it is written.
-      expect(getComputedStyle(log()).outline).toBe('2px solid var(--p-primary-color)');
-      expect(getComputedStyle(log()).outlineOffset).toBe('-2px');
+        expect(document.activeElement).toBe(log());
+        const ring = getComputedStyle(log());
+        expect(ring.outlineStyle).toBe('solid');
+        expect(ring.outlineWidth).toBe('2px');
+        expect(ring.outlineColor).toBe('rgb(1, 2, 3)');
+        expect(ring.outlineOffset).toBe('-2px');
+      } finally {
+        document.documentElement.style.removeProperty('--p-primary-color');
+      }
     });
   });
 

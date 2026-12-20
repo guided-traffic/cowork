@@ -52,7 +52,7 @@ the gate ([README.md, Configuration](../../README.md#configuration);
   issuer's, and a redirected token request would carry the client secret elsewhere; **at most 1 MiB**
   of any answer is read, and a longer one fails rather than being cut; and no error of the relying
   party carries an answer's body.
-- The libraries: [go-oidc](https://github.com/coreos/go-oidc) v3.21.0 for the ID token's claims and
+- The libraries: [go-oidc](https://github.com/coreos/go-oidc) v3.22.0 for the ID token's claims and
   UserInfo, `golang.org/x/oauth2` v0.37.0 for the code exchange and the refresh grant, go-jose v4.1.5
   for the signatures ([`backend/go.mod`](../../backend/go.mod)). The discovery and the key set are
   cowork's own: a refresh must tell keys that could not be fetched — the issuer's trouble — from a
@@ -132,7 +132,7 @@ The mix-up attack `iss` defends against needs a client of several issuers; cowor
   public keys are kept.
 - **`iss`** equals the configured issuer, **`aud`** contains the client id, and **`exp`** has not
   passed by the backend's clock, with no leeway; `nbf`, when present, with five minutes — go-oidc's
-  verifier, read from its source at v3.21.0.
+  verifier, read from its source at v3.22.0.
 - **`azp`**, cowork's own check (`verify`): a token that names an authorized party must name the
   client id, and a token for several audiences must name one — cowork (`TestAuthorizedParty`).
 - **The `nonce`**, cowork's own check as well — go-oidc leaves it to its caller: it must equal the

@@ -56,7 +56,8 @@ const closed: ReadonlySet<string> = new Set(['done', 'dropped']);
  * every team of the person that the person-level search finds for the words or the key typed — a
  * union under each team's rules (docs/adr/0023 D2, docs/adr/0025) — 250 ms after the last
  * keystroke, an option standing only under the text that found it. Each choice shows its type, its
- * key — with its team where it is of another team —, its title and its state; the picker takes and
+ * key — with its team where it is of another team —, its title and its state, and is named by its
+ * key and title (`headLabel`), as the link's field names its suggestions; the picker takes and
  * sends canonical keys. The ticket itself is not offered. The parent the ticket has stays shown by
  * its head (`head`): a closed one, one of another team, unlinked where the reader may not open it,
  * and the placeholder `<team> [Confidential]` for one they may not see, which the person may still
@@ -99,8 +100,10 @@ const closed: ReadonlySet<string> = new Set(['done', 'dropped']);
       <ng-template #selectedItem let-option>
         <app-ticket-choice [head]="option.head" [here]="tenant()" data-testid="parent-chosen" />
       </ng-template>
+      <!-- An option with a template is named by its content: the label, read in place of the parts. -->
       <ng-template #item let-option>
-        <app-ticket-choice [head]="option.head" [here]="tenant()" />
+        <span class="sr-only">{{ option.label }}</span>
+        <app-ticket-choice aria-hidden="true" [head]="option.head" [here]="tenant()" />
       </ng-template>
     </p-select>
     @if (route(); as route) {
@@ -131,6 +134,17 @@ const closed: ReadonlySet<string> = new Set(['done', 'dropped']);
       flex: 1;
       width: 100%;
       min-width: 0;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
   `,
 })

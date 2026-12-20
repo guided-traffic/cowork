@@ -701,7 +701,10 @@ describe('Shell', () => {
     });
 
     describe('lying over the content on a narrow window', () => {
-      /** jsdom has no matchMedia; this one says whether the window is narrow, and records the query. */
+      /** jsdom's matchMedia (with the test setup's answer), put back after every test. */
+      const matchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+
+      /** A matchMedia that says whether the window is narrow, and records the query. */
       function windowIs(narrow: boolean): string[] {
         const queries: string[] = [];
         Object.defineProperty(window, 'matchMedia', {
@@ -715,7 +718,11 @@ describe('Shell', () => {
         return queries;
       }
 
-      afterEach(() => Reflect.deleteProperty(window, 'matchMedia'));
+      afterEach(() => {
+        if (matchMedia) {
+          Object.defineProperty(window, 'matchMedia', matchMedia);
+        }
+      });
 
       async function opened(): Promise<{ fixture: ComponentFixture<Shell>; page: HTMLElement }> {
         chat.availabilityValue.set(chatAvailable);
@@ -817,6 +824,11 @@ describe('Shell', () => {
       });
 
       it('stays open where the browser cannot tell the width of the window', async () => {
+        Object.defineProperty(window, 'matchMedia', {
+          configurable: true,
+          writable: true,
+          value: undefined,
+        });
         const { fixture, page } = await opened();
 
         escape(input(page));

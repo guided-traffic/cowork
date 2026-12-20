@@ -1,11 +1,11 @@
 # AN EXAMPLE TO COPY AND ADAPT, NOT A SUPPORTED DEPLOYMENT (docs/adr/0058 D1, D2).
-# Values for the Helm chart of PGSTY Silo RELEASE.2026-09-16T00-00-00Z: helm/silo
-# of github.com/pgsty/silo at that tag, the chart's version 7.0.3. Silo publishes
+# Values for the Helm chart of PGSTY Silo RELEASE.2026-12-16T00-00-00Z: helm/silo
+# of github.com/pgsty/silo at that tag, the chart's version 7.3.5. Silo publishes
 # its chart in its repository and in no Helm repository, so it is installed from
 # the repository at the tag:
 #
-#   curl -fsSL https://codeload.github.com/pgsty/silo/tar.gz/refs/tags/RELEASE.2026-09-16T00-00-00Z | tar -xz
-#   helm install silo ./silo-RELEASE.2026-09-16T00-00-00Z/helm/silo \
+#   curl -fsSL https://codeload.github.com/pgsty/silo/tar.gz/refs/tags/RELEASE.2026-12-16T00-00-00Z | tar -xz
+#   helm install silo ./silo-RELEASE.2026-12-16T00-00-00Z/helm/silo \
 #     -n silo --create-namespace -f silo-values.yaml
 #
 # `make examples-lint` renders the chart at that tag with this file and checks
@@ -48,7 +48,7 @@ replicas: 1
 # multi-arch, linux/amd64 and linux/arm64. It holds the client mcli as well.
 image:
   repository: docker.io/pgsty/silo
-  tag: RELEASE.2026-09-16T00-00-00Z@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
+  tag: RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
 
 existingSecret: silo-root
 

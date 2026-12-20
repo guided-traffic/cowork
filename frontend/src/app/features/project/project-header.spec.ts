@@ -285,6 +285,9 @@ describe('ProjectHeader', () => {
       vi.useFakeTimers({ toFake: ['setTimeout'] });
 
       button(page)?.click();
+      // Angular schedules change detection on a timeout raced against an animation frame, and
+      // jsdom's animation frame runs on the window's timeout as well: both wait for the fake clock.
+      await vi.advanceTimersByTimeAsync(0);
       await fixture.whenStable();
 
       expect(exportProject).toHaveBeenCalledExactlyOnceWith('acme', 'COW');

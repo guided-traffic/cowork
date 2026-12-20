@@ -1,9 +1,10 @@
 #!/bin/sh
 # AN EXAMPLE TO COPY AND ADAPT, NOT A SUPPORTED DEPLOYMENT (docs/adr/0058 D1, D2).
-# Written against mcli RELEASE.2026-09-16T00-00-00Z, the client that PGSTY Silo
-# RELEASE.2026-09-16T00-00-00Z carries in its image (docker.io/pgsty/silo) and
+# Written against mcli RELEASE.2026-12-16T00-00-00Z, the client that PGSTY Silo
+# RELEASE.2026-12-16T00-00-00Z carries in its image (docker.io/pgsty/silo) and
 # publishes as docker.io/pgsty/mc; it reads MinIO's mc commands. `make
-# examples-lint` checks only that `sh -n` reads it. Run on 2026-10-09, with
+# examples-lint` checks only that `sh -n` reads it. Run on 2026-10-09, with the
+# mcli of RELEASE.2026-09-16T00-00-00Z, with
 # another namespace and a stand-in for kubectl, against the Silo of
 # `make minio-up`: the key it made put, read, listed and deleted objects in its
 # bucket and was refused listing and writing another bucket, making a bucket

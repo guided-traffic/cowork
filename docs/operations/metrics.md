@@ -127,7 +127,7 @@ verified against the built image on 2026-10-06: `127.0.0.1:8082` answers inside 
 own address and another container are refused).
 
 `frontend.metrics.exporter.enabled` adds the sidecar `nginx-exporter`, NGINX's
-`nginx/nginx-prometheus-exporter` (`1.5.3` `# default`), which reads `stub_status` and answers a
+`nginx/nginx-prometheus-exporter` (`1.5.4` `# default`), which reads `stub_status` and answers a
 scrape on the container port `nginx-metrics` (`9113` `# default`) with `nginx_up`,
 `nginx_connections_*`, `nginx_http_requests_total` and its own Go runtime's series. It runs as the
 pod's user with a read-only root filesystem and has no probe; like any container it counts toward

@@ -4,11 +4,11 @@ import (
 	"html"
 	"strings"
 
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	east "github.com/yuin/goldmark/v2/extension/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 // The bounds of a rendering (docs/adr/0011 D6). A text is rendered on every
@@ -67,48 +67,92 @@ func plain(src string) string {
 	return "<pre>" + html.EscapeString(src) + "</pre>"
 }
 
-// blockParsers are goldmark's, with block quotes and lists held to
-// maxNesting.
-func blockParsers() []util.PrioritizedValue {
-	ps := parser.DefaultBlockParsers()
-	for i, p := range ps {
-		switch p.Value {
-		case parser.NewBlockquoteParser(), parser.NewListParser():
-			ps[i].Value = nested{p.Value.(parser.BlockParser)}
-		}
+// blockParsers are goldmark's CommonMark block parsers at the priorities its
+// CommonMark extension gives them, with block quotes and lists held to
+// maxNesting. goldmark v2 offers its defaults only as an extension that
+// cannot be taken apart, so they are listed here and the parser is built
+// without them.
+func blockParsers() []util.PrioritizedValue[parser.BlockParser] {
+	return []util.PrioritizedValue[parser.BlockParser]{
+		util.Prioritized(parser.NewSetextHeadingParser(), 100),
+		util.Prioritized(parser.NewThematicBreakParser(), 200),
+		util.Prioritized[parser.BlockParser](nested{parser.NewListParser()}, 300),
+		util.Prioritized(parser.NewListItemParser(), 400),
+		util.Prioritized(parser.NewCodeBlockParser(), 500),
+		util.Prioritized(parser.NewATXHeadingParser(), 600),
+		util.Prioritized(parser.NewFencedCodeBlockParser(), 700),
+		util.Prioritized[parser.BlockParser](nested{parser.NewBlockquoteParser()}, 800),
+		util.Prioritized(parser.NewHTMLBlockParser(), 900),
+		util.Prioritized(parser.NewParagraphParser(), 1000),
 	}
-	return ps
 }
 
-// inlineParsers are goldmark's and the strikethrough of GitHub Flavored
-// Markdown, with emphasis, strikethrough, links and raw HTML each held to its
-// bounds.
-func inlineParsers() []util.PrioritizedValue {
-	ps := append(parser.DefaultInlineParsers(), util.Prioritized(extension.NewStrikethroughParser(), 500))
-	for i, p := range ps {
-		ip, _ := p.Value.(parser.InlineParser)
-		switch p.Value {
-		case parser.NewEmphasisParser(), extension.NewStrikethroughParser():
-			ps[i].Value = counted{InlineParser: ip, key: delimiters, limit: maxDelimiters}
-		case parser.NewLinkParser():
-			ps[i].Value = links{counted{InlineParser: ip, key: linkOpeners, limit: maxLinkOpeners, counts: opensLink}}
-		case parser.NewRawHTMLParser():
-			ps[i].Value = counted{InlineParser: ip, key: rawHTML, limit: maxRawHTML, counts: readsToMarker}
-		}
+// inlineParsers are goldmark's CommonMark inline parsers at the priorities
+// its CommonMark extension gives them and the strikethrough of GitHub
+// Flavored Markdown, with emphasis, strikethrough, links and raw HTML each
+// held to its bounds.
+func inlineParsers() []util.PrioritizedValue[parser.InlineParser] {
+	return []util.PrioritizedValue[parser.InlineParser]{
+		util.Prioritized(parser.NewCodeSpanParser(), 100),
+		util.Prioritized[parser.InlineParser](
+			links{counted{InlineParser: parser.NewLinkParser(), key: linkOpeners, limit: maxLinkOpeners, counts: opensLink}}, 200),
+		util.Prioritized(parser.NewAutoLinkParser(), 300),
+		util.Prioritized[parser.InlineParser](
+			counted{InlineParser: parser.NewRawHTMLParser(), key: rawHTML, limit: maxRawHTML, counts: readsToMarker}, 400),
+		util.Prioritized[parser.InlineParser](
+			counted{InlineParser: parser.NewEmphasisParser(), key: delimiters, limit: maxDelimiters}, 500),
+		util.Prioritized[parser.InlineParser](
+			counted{InlineParser: strikethroughParser{}, key: delimiters, limit: maxDelimiters}, 500),
 	}
-	return ps
 }
 
 // paragraphTransformers are goldmark's, with the reader of link reference
 // definitions held to maxDefinitionLines.
-func paragraphTransformers() []util.PrioritizedValue {
-	ps := parser.DefaultParagraphTransformers()
-	for i, p := range ps {
-		if p.Value == parser.LinkReferenceParagraphTransformer {
-			ps[i].Value = definitions{parser.LinkReferenceParagraphTransformer}
-		}
+func paragraphTransformers() []util.PrioritizedValue[parser.ParagraphTransformer] {
+	return []util.PrioritizedValue[parser.ParagraphTransformer]{
+		util.Prioritized[parser.ParagraphTransformer](definitions{parser.LinkReferenceParagraphTransformer}, 100),
 	}
-	return ps
+}
+
+// strikethroughParser reads ~text~ and ~~text~~ as GitHub Flavored Markdown
+// does. It is the parser of goldmark's strikethrough extension, which v2 keeps
+// unexported behind an extension that cannot be taken apart; the bound needs
+// the parser itself. Its nodes are the extension's, which the extension's
+// renderer renders.
+type strikethroughParser struct{}
+
+func (strikethroughParser) Trigger() []byte {
+	return []byte{'~'}
+}
+
+func (strikethroughParser) Parse(_ ast.Node, block text.Reader, pc parser.Context) ast.Node {
+	if block.PrecedingCharacter() == '~' {
+		return nil
+	}
+	line, _ := block.PeekLine()
+	n := 0
+	for n < len(line) && line[n] == '~' {
+		n++
+	}
+	if n > 2 {
+		return nil
+	}
+	return parser.ParseDelimiter(block, 1, strikethroughDelimiter{}, pc)
+}
+
+// strikethroughDelimiter makes a strikethrough of a matched run of ~.
+type strikethroughDelimiter struct{}
+
+func (strikethroughDelimiter) IsDelimiter(b byte) bool {
+	return b == '~'
+}
+
+func (strikethroughDelimiter) CanOpenCloser(opener, closer *parser.Delimiter) bool {
+	return opener.Char == closer.Char
+}
+
+func (strikethroughDelimiter) OnMatch(int) ast.Node {
+	return east.NewStrikethrough()
 }
 
 // definitions reads the link reference definitions at the start of a
@@ -119,7 +163,7 @@ type definitions struct {
 }
 
 func (d definitions) Transform(node *ast.Paragraph, reader text.Reader, pc parser.Context) {
-	if node.Lines().Len() > maxDefinitionLines {
+	if len(node.Source()) > maxDefinitionLines {
 		return
 	}
 	d.ParagraphTransformer.Transform(node, reader, pc)
@@ -189,7 +233,9 @@ func opensLink(line []byte) bool {
 // brackets held to the bounds. goldmark's closing bracket takes the last
 // opener of its block, whether it makes a link or not, and reads back to it:
 // links keeps the same openers, by where they start, and hands a closing
-// bracket on only within maxLinkText of the last one. Of an inline link's
+// bracket on only within maxLinkText of the last one. An opener whose link
+// goldmark reads whole at once — a short label of plain text on a short line —
+// is no opener that stays open, and is not kept. Of an inline link's
 // destination that does not end within maxDestination, the parser sees the
 // line end right after the opening parenthesis, and does what it does with
 // every link that does not parse: its brackets are text, unless a reference
@@ -204,7 +250,7 @@ func (l links) Parse(parent ast.Node, block text.Reader, pc parser.Context) ast.
 	switch {
 	case opensLink(line):
 		n := l.counted.Parse(parent, block, pc)
-		if n != nil {
+		if n != nil && n.Kind() != ast.KindLink && n.Kind() != ast.KindImage {
 			pc.Set(openLinks, append(open, seg.Start))
 		}
 		return n

@@ -1,9 +1,10 @@
 # AN EXAMPLE TO COPY AND ADAPT, NOT A SUPPORTED DEPLOYMENT (docs/adr/0058 D1, D2).
-# Written against CloudNativePG 1.30.1 (its Cluster API, postgresql.cnpg.io/v1)
-# and that release's default image, PostgreSQL 18.6. `make examples-lint` checks
-# this file against the Cluster schema of CloudNativePG 1.30.1 and proves no more
-# than that it parses. Applied on 2026-10-07 to a kind cluster with CloudNativePG
-# 1.30.1, with only the password changed, for the upgrade of cowork from 0.8.0 to
+# Written against CloudNativePG 1.31.0 (its Cluster API, postgresql.cnpg.io/v1)
+# with PostgreSQL 18.7 named by imageName: the release's default image is
+# PostgreSQL 19.0, a major cowork has not been tested on. `make examples-lint`
+# checks this file against the Cluster schema of CloudNativePG 1.31.0 and proves
+# no more than that it parses. Applied on 2026-10-07 to a kind cluster with
+# CloudNativePG 1.30.1 and PostgreSQL 18.6, with only the password changed, for the upgrade of cowork from 0.8.0 to
 # 0.9.0 in both migration modes: the roles, the extensions and CONNECT were as
 # described below.
 # What cowork needs of a database is docs/operations/installation.md, "The
@@ -98,7 +99,7 @@ metadata:
 spec:
   instances: 3
   # cowork needs PostgreSQL 18 or newer: its first migration calls uuidv7().
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   storage:
     size: 10Gi
   bootstrap:

@@ -148,7 +148,7 @@ func TestParseNamesEveryErrorOfAFile(t *testing.T) {
 	}{
 		{"out of vocabulary", strings.Replace(head, "severity: low", "severity: urgent", 1) + "---\n", keySeverity, `severity: "urgent" is outside the vocabulary`, 5},
 		{"a state outside the vocabulary", strings.Replace(head, "state: filed", "state: waiting", 1) + "---\n", keyState, `state: "waiting" is outside`, 4},
-		// The YAML parser names the line its context starts on.
+		// The YAML parser names the line it finds the problem on.
 		{"malformed frontmatter", head + "{broken\n---\n", fieldFile, "the frontmatter is not YAML", 9},
 		{"a key twice", head + "title: Again\n---\n", fieldFile, "names title twice, also on line 3", 9},
 		{"no closing line", head, fieldFile, "has no closing --- line", 1},

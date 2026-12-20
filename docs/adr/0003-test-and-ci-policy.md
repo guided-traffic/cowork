@@ -94,7 +94,17 @@ scanned like the backend's.** `frontend/dist/` is never committed; `make fronten
 **D9 — Releases are cut by semantic-release from `main` with conventional commits,** with a
 GitHub App token so the release event starts the image and chart workflow. Renovate keeps the
 dependencies moving with the automerge rules in [`renovate.json`](../../renovate.json): minor
-and patch after CI, major by hand except GitHub Actions. *(Amended 2026-10-07, the owner's rule of
+and patch after CI, major by hand except GitHub Actions. *(Amended 2026-12-20: the minor and patch
+updates of an ecosystem arrive as one grouped pull request — Go modules, the frontend's npm, the
+release tooling, GitHub Actions, and the Makefile's tools and images with the base images and the
+chart's image values, beside the narrower Go version and Angular groups —; a pull request behind
+`main` is rebased (`rebaseWhen: behind-base-branch`); Renovate runs every three hours. Thirty-seven
+pull requests had piled up by 2026-12-19, every one behind `main`: the ruleset merges only an
+up-to-date branch ([ADR 0073](0073-main-is-protected-by-a-ruleset-every-job-required-admins-may-bypass.md)
+D1), `rebaseWhen: conflicted` never brought one up to date, and some ten pipelines at once on the
+shared runner pool pushed the end-to-end tier past its per-test timeout. Over turning the up-to-date
+rule off, which is ADR 0073's, and over one group for every update, which one failing package would
+hold back entirely.)* *(Amended 2026-10-07, the owner's rule of
 2026-10-06:)* cowork stays at 0.x until no question of an open ticket is unanswered: 1.0 is cut
 only then, by the owner's word. Semantic-release leaves 0.x only for a commit marked as breaking —
 a `!` after the type, or a `BREAKING CHANGE` footer —, so until then no commit carries that mark,

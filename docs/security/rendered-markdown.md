@@ -27,10 +27,10 @@ administrator; whatever it holds is foreign input to the reader's session.
 ```
 
 1. **The renderer** ([`internal/richtext`](../../backend/internal/richtext/richtext.go), `HTML`):
-   [goldmark](https://github.com/yuin/goldmark) v1.8.6 parses the text as CommonMark with tables,
+   [goldmark](https://github.com/yuin/goldmark) v2.2.0 parses the text as CommonMark with tables,
    strikethrough and bare addresses as links, and the tree is rewritten before anything is rendered
    (`rewrite`): raw HTML — a block or a tag inside a line — is written out as the text it is, escaped,
-   never as markup (`rawAsText`); a link or an autolink keeps an `http`, `https` or `mailto` address
+   never as markup (`renderRawInline`, `renderRawBlock`); a link or an autolink keeps an `http`, `https` or `mailto` address
    or one without a scheme, and any other — `javascript:`, `data:`, `vbscript:`, `file:`, written in
    any case or with character references — loses its link and keeps its text; every link left gets
    `rel="noopener noreferrer nofollow"` and `target="_blank"`. goldmark escapes every text and every

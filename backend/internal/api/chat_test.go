@@ -89,6 +89,12 @@ func TestATurnIsHeldToTheDocument(t *testing.T) {
 		pointers := make([]string, 0, len(perr.Errors))
 		for _, e := range perr.Errors {
 			pointers = append(pointers, e.Pointer)
+			// A field is named by its failure alone (docs/adr/0047 D2): the
+			// location is the pointer, never part of the message.
+			assert.NotContains(t, e.Message, "error at ", name)
+			assert.NotContains(t, e.Message, "at '/", name)
+			assert.NotContains(t, e.Message, "example.com", name)
+			assert.False(t, strings.ContainsAny(e.Message, "\r\n"), "%s: %q", name, e.Message)
 		}
 		assert.Contains(t, pointers, c.pointer, name)
 	}
