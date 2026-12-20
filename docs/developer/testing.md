@@ -19,7 +19,7 @@ Read against the tree on 2026-10-04.
 | End-to-end | `make e2e`, after `make docker-build` | — | Docker, the two images of one commit, Chromium and WebKit (`make e2e-browsers`), `curl`, `openssl` | The images together, read-only, behind the Ingress stand-in with TLS, against a PostgreSQL, a Silo and a Dex of its own: the login in a browser — the local form, a temporary password, Dex, and Dex again without a click after the session ended —, the session cookie and the CSRF check, filing, editing and moving a ticket, the board and its drag, the backlog's drag, the score's marker and sort, the conversation and the prerequisite tree in a second browser, the rendered Markdown and the search under the shell's content-security policy, the start page, a shared saved filter, deletion and the bin, the dashboard with two identities, in Chromium and WebKit and both colour schemes, and coarse screenshots of the board and the dashboard ([ADR 0056](../adr/0056-end-to-end-playwright-against-the-built-containers-with-two-identities.md), [below](#end-to-end-tests)) |
 
 Per-tier timeouts: the integration target passes `-timeout=10m`; the end-to-end suite gives a
-test 30 seconds and an assertion 10, and its CI job has ten minutes; the others use the Go default.
+test 60 seconds and an assertion 10, and its CI job has twenty minutes; the others use the Go default.
 
 ## Backend unit tests
 
@@ -422,6 +422,16 @@ workers (`VITEST_MAX_WORKERS`). TestBed's teardown removes the root elements it 
 `root<n>`; a component whose host binds an `id` of its own keeps its element in the document, and
 its spec removes it in `afterEach` ([`chat-panel.spec.ts`](../../frontend/src/app/layout/chat-panel.spec.ts)).
 
+**The tests run as a person who prefers reduced motion.** jsdom computes the styles of the
+document, PrimeNG's theme among them, so a dialog's leave animation has a duration, but jsdom never
+plays it and fires no `animationend`: PrimeNG would take the dialog out of the DOM only when its
+fallback timer ran out. [`test-setup.ts`](../../frontend/src/test-setup.ts) (`setupFiles` in
+`angular.json`) answers `(prefers-reduced-motion: reduce)` as matching, so PrimeNG skips the
+animation and a closed dialog is gone in the same change; every other media query is jsdom's own.
+A test that replaces `window.matchMedia` puts back the property it found — `vi.stubGlobal` with
+`vi.unstubAllGlobals`, or its descriptor — and never deletes it, since the next file of the worker
+reads it. The animations run in the end-to-end suite.
+
 | Pattern | Where |
 |---|---|
 | `provideHttpClient()` + `provideHttpClientTesting()`, `HttpTestingController.expectOne(url).flush(...)`, `http.verify()` in `afterEach` | [`app.spec.ts`](../../frontend/src/app/app.spec.ts), [`version.service.spec.ts`](../../frontend/src/app/core/version.service.spec.ts) |
@@ -433,7 +443,10 @@ its spec removes it in `afterEach` ([`chat-panel.spec.ts`](../../frontend/src/ap
 | The event stream without a network: a fake `EventSource` through the `EVENT_SOURCE` token, its events pushed by the test | [`event-stream.service.spec.ts`](../../frontend/src/app/core/event-stream.service.spec.ts) |
 | A chat turn without a network: a fake `fetch` through the `CHAT_FETCH` token that answers a `Response` over a `ReadableStream` the test writes the turn's events into, piece by piece | [`chat.service.spec.ts`](../../frontend/src/app/core/chat.service.spec.ts) |
 | Time: `{ provide: Clock, useValue: { now } }` for what a page shows; `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync` for debounces, the polling fallback and retries | [`time-report.spec.ts`](../../frontend/src/app/features/time/time-report.spec.ts), [`tickets.service.spec.ts`](../../frontend/src/app/core/tickets.service.spec.ts) |
-| A PrimeNG overlay (a select's panel) asks `matchMedia`, which jsdom lacks: `vi.stubGlobal('matchMedia', …)` in the test that opens one | [`new-token-dialog.spec.ts`](../../frontend/src/app/features/me/new-token-dialog.spec.ts) |
+| A PrimeNG overlay (a select's panel) asks `matchMedia` whether the screen is a small one; jsdom answers for a 1024 × 768 window, a test that needs a definite answer stubs it: `vi.stubGlobal('matchMedia', …)` in the test that opens one | [`new-token-dialog.spec.ts`](../../frontend/src/app/features/me/new-token-dialog.spec.ts) |
+| A browser without `matchMedia`: the property set to `undefined` for the test, its descriptor put back after it | [`theme.service.spec.ts`](../../frontend/src/app/theme/theme.service.spec.ts), [`shell.spec.ts`](../../frontend/src/app/layout/shell.spec.ts) |
+| A computed style: jsdom resolves a `var()` as a browser does, and the theme's variables are not loaded, so the test sets the variable the rule reads and asserts the longhands | [`chat-panel.spec.ts`](../../frontend/src/app/layout/chat-panel.spec.ts) |
+| A faked `setTimeout` holds change detection as well: Angular races a timeout against an animation frame, and jsdom's animation frame runs on the window's timeout; `await vi.advanceTimersByTimeAsync(0)` before `fixture.whenStable()` | [`project-header.spec.ts`](../../frontend/src/app/features/project/project-header.spec.ts) |
 | What a person types into a select's search or an autocomplete, without its overlay: `triggerEventHandler('onFilter', { filter })` or `('completeMethod', { query })` on the directive's element, a pick as `('ngModelChange', value)`, fake timers for a debounce | [`parent-picker.spec.ts`](../../frontend/src/app/features/ticket/parent-picker.spec.ts), [`conversation-forms.spec.ts`](../../frontend/src/app/features/ticket/conversation-forms.spec.ts) |
 | A component that provides a service of its own (`TicketRelations`, `AccessList`): the real service over `HttpTestingController`, and `vi.spyOn` on its acts from `fixture.debugElement.injector` — not `TestBed.overrideComponent`, which compiles the component at test time and leaves its template out of the coverage | [`project-access.spec.ts`](../../frontend/src/app/features/project/project-access.spec.ts) |
 | A request a test answers later: `fixture.whenStable()` waits for open requests in the zoneless test bed, so until the answer only change detection runs (`fixture.detectChanges()` after a macrotask) | [`project-access.spec.ts`](../../frontend/src/app/features/project/project-access.spec.ts) |

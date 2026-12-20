@@ -96,10 +96,12 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "runnerConfig": true,
+            "setupFiles": ["src/test-setup.ts"],
             "coverageExclude": [
               "src/app/api/**",
               "src/app/dev/dev.routes.prod.ts",
-              "src/main.ts"
+              "src/main.ts",
+              "src/test-setup.ts"
             ]
           }
         },

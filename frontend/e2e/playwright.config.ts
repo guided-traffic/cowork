@@ -24,7 +24,8 @@ export default defineConfig({
   forbidOnly: ci,
   retries: 0,
   workers: ci ? 2 : 4,
-  timeout: 30_000,
+  // Twice and more the longest smoke path in WebKit on a loaded runner pool (docs/adr/0056 D4).
+  timeout: 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   expect: {
     timeout: 10_000,

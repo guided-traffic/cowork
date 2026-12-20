@@ -99,6 +99,20 @@ describe('ParentPicker', () => {
   const page = (fixture: ComponentFixture<ParentPicker>) => fixture.nativeElement as HTMLElement;
   const text = (element: Element | null | undefined) =>
     element?.textContent?.replace(/\s+/g, ' ').trim();
+  /** The text of the element that a screen reader reads: none inside `aria-hidden="true"`. */
+  const spoken = (element: Element | null | undefined): string => {
+    if (!element) {
+      return '';
+    }
+    const words: string[] = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.parentElement?.closest('[aria-hidden="true"]')) {
+        words.push(node.textContent ?? '');
+      }
+    }
+    return words.join(' ').replace(/\s+/g, ' ').trim();
+  };
 
   async function opened(fixture: ComponentFixture<ParentPicker>) {
     await fixture.componentInstance.load();
@@ -128,6 +142,30 @@ describe('ParentPicker', () => {
       ['acme/COW-3', 'COW-3 Rework the board'],
       ['acme/COW-7', 'COW-7 Pick the format'],
     ]);
+  });
+
+  it('names each option by its key and title, as a screen reader reads it, and shows its parts', async () => {
+    search.mockResolvedValue([hit('globex/API-7', 'Send the SameSite attribute')]);
+    const fixture = await render();
+    await opened(fixture);
+    vi.useFakeTimers();
+    typeIn(fixture, 'samesite');
+    await vi.advanceTimersByTimeAsync(searchDelay);
+    vi.useRealTimers();
+    await settle(fixture);
+
+    select(fixture).show();
+    await settle(fixture);
+
+    // An option with a template has no label of PrimeNG's: its content names it.
+    const option = document.body.querySelector('.p-select-option');
+    expect(option?.getAttribute('aria-label')).toBeNull();
+    expect(spoken(option)).toBe('Globex · API-7 Send the SameSite attribute');
+    const parts = option?.querySelector('app-ticket-choice');
+    expect(parts?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(parts)).toContain('Send the SameSite attribute');
+    select(fixture).hide();
+    await settle(fixture);
   });
 
   it('loads them once, however often it is opened', async () => {

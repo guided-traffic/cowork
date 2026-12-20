@@ -19,5 +19,9 @@ export interface ChatTurn {
    * added. It ends with the person's new message
    */
   messages: Array<ChatMessage>;
+
+  /**
+   * The provider the turn talks to, one GET …/chat lists; the first configured when left out
+   */
   provider?: ChatProviderId;
 }

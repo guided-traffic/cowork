@@ -151,7 +151,11 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, shutdownT
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return err
 	}
-	<-errc
+	// Serve answers ErrServerClosed once Shutdown has run; any other error
+	// is one it met before.
+	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
 	return nil
 }
 

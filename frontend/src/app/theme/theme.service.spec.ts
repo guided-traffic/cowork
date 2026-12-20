@@ -23,7 +23,7 @@ class FakeMediaQueryList {
   }
 }
 
-/** jsdom has no matchMedia; this one answers every query with the given list. */
+/** A matchMedia that answers every query with the given list, in place of jsdom's. */
 function stubMatchMedia(media: FakeMediaQueryList): string[] {
   const queries: string[] = [];
   Object.defineProperty(window, 'matchMedia', {
@@ -38,6 +38,8 @@ function stubMatchMedia(media: FakeMediaQueryList): string[] {
 }
 
 describe('ThemeService', () => {
+  /** jsdom's matchMedia (with the test setup's answer), which every test leaves as it found it. */
+  const matchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   const html = () => document.documentElement;
   const isDark = () => html().classList.contains(darkClass);
   const stored = () => localStorage.getItem(storageKey);
@@ -52,7 +54,9 @@ describe('ThemeService', () => {
   afterEach(() => {
     html().classList.remove(darkClass);
     localStorage.clear();
-    Reflect.deleteProperty(window, 'matchMedia');
+    if (matchMedia) {
+      Object.defineProperty(window, 'matchMedia', matchMedia);
+    }
     vi.restoreAllMocks();
   });
 
@@ -225,6 +229,11 @@ describe('ThemeService', () => {
 
     describe('while the preference is system', () => {
       it('is light when the browser cannot tell, as in a browser without matchMedia', () => {
+        Object.defineProperty(window, 'matchMedia', {
+          configurable: true,
+          writable: true,
+          value: undefined,
+        });
         const service = create();
 
         expect(service.preference()).toBe('system');

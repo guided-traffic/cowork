@@ -59,14 +59,11 @@ describe('provideCoworkPrimeNG', () => {
     expect(configOf().ripple).toBe(false);
   });
 
-  it('carries no license when the build put none in', () => {
-    expect(configOf().license).toBeUndefined();
-  });
-
-  it('carries the license the build put in', () => {
+  it('keeps the license out of the configuration anybody can inject', () => {
     vi.stubGlobal('PRIMEUI_LICENSE', 'the-key');
 
-    expect(configOf().license).toBe('the-key');
+    // PrimeNG registers the key with its license manager when the application starts (below).
+    expect(configOf().license).toBeUndefined();
   });
 
   describe('when the application starts', () => {
@@ -90,6 +87,23 @@ describe('provideCoworkPrimeNG', () => {
       await vi.waitFor(() =>
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('[PrimeUI]')),
       );
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('not configured'));
+    });
+
+    // Last in the file: PrimeNG's license manager keeps a key registered for the whole test file.
+    it('hands PrimeNG the license the build put in, which checks it', async () => {
+      vi.stubGlobal('PRIMEUI_LICENSE', 'the-key');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      TestBed.configureTestingModule({ providers: [provideCoworkPrimeNG()] });
+
+      TestBed.inject(PrimeNG);
+      TestBed.tick();
+
+      // A key that is no PrimeUI token is checked and refused; a missing one is "not configured".
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('[PrimeUI]')),
+      );
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('not configured'));
     });
   });
 });

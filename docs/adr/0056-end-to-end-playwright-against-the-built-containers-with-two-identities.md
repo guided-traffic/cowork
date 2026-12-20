@@ -119,7 +119,12 @@ after `container-malware-scan`, reuses its images as artefacts, has a ~~ten-minu
 *(amended 2026-12-07: twenty minutes; on the `self-hosted` runner pool, pods of one requested CPU
 on shared nodes, finished jobs took 5.8 to 9.9 minutes and five were cancelled at ten, one of
 them, run 47785671110, with every test that had run passing)*, and uploads trace and video on
-failure. `semantic-release` lists it in `needs:`.
+failure. *(Amended 2026-12-20: a test has sixty seconds, an assertion still ten. The smoke paths with two
+identities — assigned, conversation, dashboard, deletion — took 14 to 17 seconds in WebKit on a green
+run (run 50000938348 of commit `42642fe`) and went past thirty on most runs of 2026-12-15 to
+2026-12-19 — `main`'s run 50461545988 of commit `8c9fe05` among them — while some ten Renovate
+pipelines shared the pool; every failure read was the test's timeout, not an assertion that came
+out wrong. The timeout bounds a hung test; it retries nothing, and D7 stands.)* `semantic-release` lists it in `needs:`.
 
 **D5 — Three tiers, three budgets, all continuous.** Unit (Go and vitest on jsdom, seconds,
 on every save and every push), integration (PostgreSQL, Dex, MinIO as services, under a

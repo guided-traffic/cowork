@@ -265,6 +265,17 @@ func TestNestingIsBounded(t *testing.T) {
 	assertAllowed(t, lists)
 }
 
+// docs/adr/0011 D6: a closing bracket is read only within maxLinkText of the
+// opener it closes, also when an image goldmark reads whole, opener and
+// closing bracket in one step, lies between them: it leaves no opener open.
+func TestAnImageReadWholeLeavesNoOpenerOpen(t *testing.T) {
+	far := "[" + strings.Repeat("x ", maxLinkText) + "\n![near](" + pngPath + ")\n](/far)"
+	out := HTML(far, images)
+	assert.Contains(t, out, `<img src="`+pngPath+`" alt="near">`, "the image between is read")
+	assert.NotContains(t, out, `href="/far"`, "the closing bracket is too far from its opener")
+	assertAllowed(t, out)
+}
+
 // assertAllowed parses the output as the browser would and fails on any
 // element or attribute the allow-list does not name, a link without the rel,
 // and an image that is not an attachment's.

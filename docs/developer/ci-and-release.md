@@ -87,12 +87,16 @@ no check of a pull request: a build that breaks on one platform shows only there
 build-mcp` with `GOOS=` and `GOARCH=` reproduces it locally.
 
 **Renovate** ([`renovate.yml`](../../.github/workflows/renovate.yml), [`renovate.json`](../../renovate.json))
-runs daily on a self-hosted runner: minor and patch updates automerge after CI, majors wait
-for a review (except GitHub Actions). Every action is named by a version tag, never a branch and
+runs every three hours on a self-hosted runner: minor and patch updates automerge after CI, majors wait
+for a review (except GitHub Actions). The minor and patch updates of an ecosystem come as one pull
+request — `Go modules`, `frontend npm`, `release tooling`, `GitHub Actions`, `tools and images`, and
+the narrower `Go version` and `Angular` —, and a pull request that fell behind `main` is rebased at the
+next run (`rebaseWhen: behind-base-branch`), since the ruleset merges only an up-to-date branch
+([ADR 0003](../adr/0003-test-and-ci-policy.md) D9). Every action is named by a version tag, never a branch and
 never a commit SHA
 ([ADR 0061](../adr/0061-images-are-published-to-docker-hub-the-runners-secrets-and-pages-are-verified.md)
 D7): its major where the action publishes one (`actions/checkout@v7`), else its full release
-(`aquasecurity/trivy-action@v0.36.0`, `renovatebot/github-action@v46.3.7`). A new action is named
+(`aquasecurity/trivy-action@v0.36.0`, `renovatebot/github-action@v48.0.3`). A new action is named
 the same way, and `renovate.json` has no `pinDigests` rule. Renovate's github-actions manager moves
 the tags. The Trivy the scan runs is the action release's default — `v0.70.0` at `v0.36.0` — since
 no step sets the action's `version` input, so it moves with the action's next release. What a tag

@@ -20,9 +20,9 @@ function of the text and the images it may show, safe for concurrent use.
 | Step | Does |
 |---|---|
 | length | a text longer than `MaxLength`, 200,000 characters, is not parsed: `plain` writes it escaped, in one `<pre>` ([below](#the-bounds)) |
-| parse | goldmark with CommonMark, the GFM table (alignment as an `align` attribute, `TableCellAlignAttribute`, which both sanitisers keep), strikethrough and linkify extensions; no task lists (their `<input>` would be one element more on the list), no heading ids; its own parser built from goldmark's parsers with the bounds of [`bounds.go`](../../backend/internal/richtext/bounds.go) |
-| `rewrite` | walks the tree once: an image whose address names a raster attachment of the ticket gets that attachment's path (`attachmentImage`, by the id in `attachmentContent`'s path on any host); any other image becomes a `Link` to its address with the image's text, or — inside a link — its text alone; every link and autolink whose address, its character references resolved as the renderer resolves them, has a scheme other than `http`, `https`, `mailto` is replaced by its text (`unwrap`); every other link gets `rel` `LinkRel` and `target="_blank"` |
-| render | goldmark's HTML renderer, with `rawAsText` registered above it (priority 100 against the renderer's 1000 — the lower number wins) for `RawHTML` and `HTMLBlock`: the source of raw HTML written escaped, a block as one paragraph; the renderer's default would drop it and with it every word in angle brackets, `Vec<String>` included |
+| parse | `markdown`, goldmark's parser (`parser.New`) without its CommonMark defaults (`WithDefaultParsers(false)`): their parsers listed in [`bounds.go`](../../backend/internal/richtext/bounds.go) with the bounds in place, a strikethrough parser of its own, and the GFM table and linkify extensions; no task lists (their `<input>` would be one element more on the list), no heading ids |
+| `rewrite` | walks the tree once: an image whose address names a raster attachment of the ticket gets that attachment's path (`attachmentImage`, by the id in `attachmentContent`'s path on any host); any other image becomes a `Link` to its address with the image's text, or — inside a link — its text alone; every link and autolink whose address, decoded and URL-escaped as the renderer writes it (`linkDestination`), has a scheme other than `http`, `https`, `mailto` is replaced by its text (`unwrap`); every other link gets `rel` `LinkRel` and `target="_blank"` |
+| render | `renderHTML`, goldmark's HTML renderer (`html.New`) with the table renderer (alignment as an `align` attribute, `TableCellAlignAttribute`, which both sanitisers keep) and the strikethrough renderer, and `renderRawInline` and `renderRawBlock` set for `RawHTML` and `HTMLBlock` (`html.WithNodeRenderers`, which wins over the CommonMark renderers): the source of raw HTML written escaped, a block as one paragraph; the renderer's default would drop it and with it every word in angle brackets, `Vec<String>` included |
 | sanitise | `policy`, a bluemonday policy built once (`newPolicy`): the elements and attributes of the allow-list and nothing else, the URL schemes, relative URLs, `nofollow` and `noreferrer` required, `img` `src` held to `attachmentContent` |
 
 `attachmentContent` takes the path under either family, `/api/v1/teams/…` and `/api/v1/tenants/…`:
@@ -54,24 +54,30 @@ it has to stay inside what Angular's sanitiser keeps (`VALID_ELEMENTS`, `VALID_A
 A text is rendered on every read that answers it, so what goldmark reads of it is bounded
 ([`bounds.go`](../../backend/internal/richtext/bounds.go)); the rules and what they leave open are
 [the security page](../security/rendered-markdown.md#what-a-rendering-reads). goldmark has no bounds
-of its own; the parser of `markdown` is built from its default parsers, each one that needs a bound
-wrapped, and its strikethrough parser, so the extension's renderer is added beside `rawAsText`.
+of its own; the parser of `markdown` is built from its CommonMark parsers, each one that needs a bound
+wrapped. goldmark v2 offers its defaults only as an extension that cannot be taken apart, so
+`blockParsers`, `inlineParsers` and `paragraphTransformers` list them at the priorities of its
+CommonMark extension; its strikethrough parser is unexported behind the extension, so
+`strikethroughParser` is a copy of it over the exported `parser.ParseDelimiter`, whose nodes the
+extension's renderer renders.
 
 | Bound | Constant | Where |
 |---|---|---|
 | The text's length, in characters | `MaxLength`, 200,000 | `HTML`: a longer text goes to `plain` |
 | How deep block quotes and lists nest, in blocks from the document | `maxNesting`, 32 | `nested` wraps the block quote and the list parser; its `Open` refuses a block deeper, and the line is read as if the marker were none |
 | Runs of `*`, `_`, `~` read as delimiters | `maxDelimiters`, 2,000 | `counted` wraps the emphasis and the strikethrough parser under one count, `delimiters` |
-| `[` and `![` read as openers | `maxLinkOpeners`, 1,000 | `links` wraps the link parser and keeps the openers still open by where they start, as goldmark keeps them: a closing bracket takes the last one, made into a link or not |
+| `[` and `![` read as openers | `maxLinkOpeners`, 1,000 | `links` wraps the link parser and keeps the openers still open by where they start, as goldmark keeps them: a closing bracket takes the last one, made into a link or not. An opener whose link goldmark reads whole at once (its fast path: a label of plain text on a line of at most 512 bytes) returns the link, not an opener, and is counted but not kept |
 | How far a closing bracket may follow its opener | `maxLinkText`, 4,096 bytes | `links`: a closing bracket further away is text, and the opener stays open until its block ends |
 | How far an inline link's destination may reach on its line | `maxDestination`, 4,096 bytes | `destinationEnds` reads it as goldmark's parser does; for one that does not end within the bound, `links` hands goldmark the line through `cutLine`, which ends it right after the `(`, and the link does not parse |
 | Comments, processing instructions, declarations and CDATA sections read as raw HTML | `maxRawHTML`, 250 | `counted` wraps the raw HTML parser and counts the triggers `readsToMarker` names; a tag is not counted, its grammar ends it |
 | Lines of a paragraph read for link reference definitions | `maxDefinitionLines`, 1,000 | `definitions` wraps goldmark's `LinkReferenceParagraphTransformer` |
 
-The counts live in the parser's context, which goldmark makes per text. The wrappers are put in
-place by the identity of goldmark's parsers, which are package values (`blockParsers`,
-`inlineParsers`, `paragraphTransformers`); should goldmark make them anew on every call, nothing
-would be wrapped, and `TestNestingIsBounded` and `TestPathologicalInputRendersQuickly` would fail.
+The counts live in the parser's context, which goldmark makes per text. The parsers are listed by
+hand, so a parser goldmark adds to its CommonMark defaults in a later release is not used until it is
+added here; a parser listed without its wrapper fails `TestNestingIsBounded` or
+`TestPathologicalInputRendersQuickly`. goldmark reads a run of emphasis or strikethrough whose closer
+follows on a short line in one step (its fast path), which counts as one trigger, not two, against
+`maxDelimiters`.
 Changing a bound: the bound in `bounds.go`, the test at the bound, and the security page in the same
 change.
 
@@ -79,7 +85,7 @@ change.
 
 | Library | Version | Why |
 |---|---|---|
-| [goldmark](https://github.com/yuin/goldmark) | v1.8.6 (2026-09-03) | CommonMark-compliant, the GFM extensions as options, actively maintained (commits in 2026-09), raw HTML omitted unless asked for and dangerous URLs dropped by its own renderer — a safe default to build on —, and an AST that can be rewritten before rendering; the renderer of Hugo and Gitea |
+| [goldmark](https://github.com/yuin/goldmark) | v2.2.0 | CommonMark-compliant, the GFM extensions as options, actively maintained, raw HTML omitted unless asked for and dangerous URLs dropped by its own renderer — a safe default to build on —, and an AST that can be rewritten before rendering; the renderer of Hugo and Gitea. v2 separates parser and renderer and resolves character references when it parses; upstream calls v2 early in its release and keeps fixing v1 for one major version |
 | [bluemonday](https://github.com/microcosm-cc/bluemonday) | v1.0.27 (2024-07-04) | the allow-list sanitiser of Go: policies per element and attribute, a tokenizer of `golang.org/x/net/html`, URL scheme checks and the `rel` requirements; the pairing with goldmark is what Gitea renders untrusted Markdown with. Released rarely — v1.0.27 is the newest tag, the last commit is of 2025-04 — as a feature-complete library is; Renovate and govulncheck watch it |
 
 Rejected: `gomarkdown/markdown` and `blackfriday` v2 — not CommonMark, the second unmaintained —

@@ -19,12 +19,85 @@
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "branchConcurrentLimit": 0,
-  "rebaseWhen": "conflicted",
+  "rebaseWhen": "behind-base-branch",
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
   ],
   "packageRules": [
+    {
+      "description": "Grouping: the minor and patch updates of each ecosystem arrive as one pull request, so a night's updates run one pipeline each instead of one per package and land one after another under the ruleset's up-to-date rule (ADR 0073 D1); the narrower groups below (Go version, golang.org/x, Angular) take their members out again",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Go modules",
+      "groupSlug": "go-modules"
+    },
+    {
+      "description": "Grouping: the frontend's npm minor and patch updates in one pull request; Angular's release train keeps a group of its own below",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "frontend/package.json"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "frontend npm",
+      "groupSlug": "frontend-npm"
+    },
+    {
+      "description": "Grouping: the release tooling's npm minor and patch updates (root package.json) in one pull request",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "package.json"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "release tooling",
+      "groupSlug": "release-tooling"
+    },
+    {
+      "description": "Grouping: GitHub Actions minor and patch updates in one pull request",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "GitHub Actions",
+      "groupSlug": "github-actions"
+    },
+    {
+      "description": "Grouping: the Makefile-pinned tools and test images, the Containerfiles' base images and the chart's image values, minor and patch, in one pull request; the Go version keeps its own group below",
+      "matchManagers": [
+        "custom.regex",
+        "dockerfile",
+        "helm-values"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "tools and images",
+      "groupSlug": "tools-and-images"
+    },
     {
       "description": "TypeScript: stay inside Angular's peer range; update this string with every Angular major (ADR 0062 D5)",
       "matchManagers": [
@@ -272,6 +345,32 @@
       ]
     },
     {
+      "description": "Chart image values (helm-values, the nginx exporter): automerge minor and patch updates",
+      "matchManagers": [
+        "helm-values"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Chart image values: require manual review for major updates",
+      "matchManagers": [
+        "helm-values"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "labels": [
+        "dependencies",
+        "major-update"
+      ]
+    },
+    {
       "description": "PostgreSQL test image (Makefile and workflow service): stay on the 18 line; a new major is a decision, the schema relies on 18 built-ins",
       "matchDepNames": [
         "postgres"
@@ -286,6 +385,13 @@
         "pgsty/silo"
       ],
       "versioning": "regex:^RELEASE\\.(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})T\\d{2}-\\d{2}-\\d{2}Z$"
+    },
+    {
+      "description": "Dex, the issuer of the login tests (Makefile DEX_IMAGE): hold v2.46.0 and v2.46.1, which deadlock the refresh grant on memory storage (dexidp/dex#5017, fixed on master by #4991, in no release yet); the integration tier's refresh tests hang on them. Drop the rule once a release carries the fix",
+      "matchDepNames": [
+        "ghcr.io/dexidp/dex"
+      ],
+      "allowedVersions": "!/^v2\\.46\\.[01]$/"
     },
     {
       "description": "GitHub Actions: automerge minor and patch updates",

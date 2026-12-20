@@ -278,10 +278,13 @@ func bodyErrors(reqErr *openapi3filter.RequestError) []problem.FieldError {
 // schemaFields returns the leaf failures of a schema error. The OpenAPI 3.0
 // validator carries the location as a JSON pointer; the JSON Schema 2020-12
 // validator a 3.1 document uses writes it into the reason, 'error at
-// "/key": …', and nests the single failures in Origin.
+// "/key": …', and nests the single failures in Origin, which since
+// kin-openapi v0.154 carry the pointer as well and still the location in
+// their reason.
 func schemaFields(se *openapi3.SchemaError) []problem.FieldError {
 	if ptr := se.JSONPointer(); len(ptr) > 0 {
-		return []problem.FieldError{{Pointer: "/" + strings.Join(ptr, "/"), Message: se.Reason}}
+		_, message := locateReason(se.Reason)
+		return []problem.FieldError{{Pointer: "/" + strings.Join(ptr, "/"), Message: message}}
 	}
 	var causes openapi3.MultiError
 	if se.Origin != nil && errors.As(se.Origin, &causes) {

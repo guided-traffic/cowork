@@ -23,6 +23,7 @@ package richtext
 
 import (
 	"bytes"
+	"io"
 	"net/url"
 	"regexp"
 	"strings"
@@ -30,13 +31,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/microcosm-cc/bluemonday"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 // Images are the raster attachments a text may show, by id, each with the
@@ -61,27 +62,30 @@ var attachmentContent = regexp.MustCompile(
 	`^/api/v1/(?:teams|tenants)/[^/]+/projects/[^/]+/tickets/[0-9]+/attachments/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/content$`)
 
 var (
-	markdown = goldmark.New(
-		// goldmark's parsers with the bounds of bounds.go; the strikethrough
-		// of GitHub Flavored Markdown is among the inline parsers, so its
-		// renderer is added below rather than by its extension.
-		goldmark.WithParser(parser.NewParser(
-			parser.WithBlockParsers(blockParsers()...),
-			parser.WithInlineParsers(inlineParsers()...),
-			parser.WithParagraphTransformers(paragraphTransformers()...),
-		)),
-		goldmark.WithExtensions(
-			// Tables with their alignment as an attribute, not a style, which
-			// the sanitiser and the browser's own sanitiser keep.
-			extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
-			extension.Linkify,
+	// markdown is goldmark's parser with the bounds of bounds.go in place of
+	// its CommonMark parsers, the tables of GitHub Flavored Markdown and its
+	// bare addresses as links; the strikethrough is among the bounded
+	// inline parsers.
+	markdown = parser.New(
+		parser.WithDefaultParsers(false),
+		parser.WithBlockParsers(blockParsers()...),
+		parser.WithInlineParsers(inlineParsers()...),
+		parser.WithParagraphTransformers(paragraphTransformers()...),
+		parser.WithExtensions(extension.NewTableParser(), extension.NewLinkifyParser()),
+	)
+	// renderHTML renders the tree. Tables carry their alignment as an
+	// attribute, not a style, which the sanitiser and the browser's own
+	// sanitiser keep. Raw HTML is shown as text: the renderer's default drops
+	// it, and with it every word between angle brackets, Vec<String> included.
+	renderHTML = html.New(
+		html.WithExtensions(
+			extension.NewTableHTMLRenderer(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
+			extension.NewStrikethroughHTMLRenderer(),
 		),
-		goldmark.WithRendererOptions(
-			// Raw HTML is shown as text: the renderer's default drops it, and
-			// with it every word between angle brackets, Vec<String> included.
-			renderer.WithNodeRenderers(util.Prioritized(rawAsText{}, 100),
-				util.Prioritized(extension.NewStrikethroughHTMLRenderer(), 500)),
-		),
+		html.WithNodeRenderers(map[ast.NodeKind]html.NodeRenderer{
+			ast.KindRawHTML:   html.NodeRendererFunc(renderRawInline),
+			ast.KindHTMLBlock: html.NodeRendererFunc(renderRawBlock),
+		}),
 	)
 	policy = newPolicy()
 )
@@ -94,10 +98,10 @@ func HTML(src string, images Images) string {
 		return plain(src)
 	}
 	source := []byte(src)
-	doc := markdown.Parser().Parse(text.NewReader(source))
+	doc := markdown.Parse(source)
 	rewrite(doc, source, images)
 	var out bytes.Buffer
-	if err := markdown.Renderer().Render(&out, source, doc); err != nil {
+	if err := renderHTML.Render(&out, source, doc); err != nil {
 		// Rendering into memory does not fail; should it, nothing of the
 		// text is shown rather than a part of it.
 		return ""
@@ -123,35 +127,34 @@ func rewrite(doc ast.Node, source []byte, images Images) {
 	})
 	for _, n := range pictures {
 		img := n.(*ast.Image)
-		if path, ok := attachmentImage(img.Destination, images); ok {
-			img.Destination = []byte(path)
+		if path, ok := attachmentImage(img.Destination.Value(source), images); ok {
+			img.Destination = text.NewSingleLineValueFromString(path, text.IdentityDecoder)
 			continue
 		}
 		if insideLink(img) {
 			// A link cannot hold another: the image's text stands in.
-			unwrap(img, source)
+			unwrap(img)
 			continue
 		}
 		// Not a raster attachment of this ticket: a link to the address,
 		// which nothing loads unless a person follows it.
-		link := ast.NewLink()
-		link.Destination, link.Title = img.Destination, img.Title
+		link := ast.NewLink(img.Destination, ast.WithLinkTitle(img.Title))
 		for c := img.FirstChild(); c != nil; {
 			next := c.NextSibling()
-			link.AppendChild(link, c)
+			link.AppendChild(c)
 			c = next
 		}
-		img.Parent().ReplaceChild(img.Parent(), img, link)
+		img.Parent().ReplaceChild(img, link)
 		links = append(links, link)
 	}
 	for _, n := range links {
 		destination := linkDestination(n, source)
 		if !allowedLink(destination) {
-			unwrap(n, source)
+			unwrap(n)
 			continue
 		}
-		n.SetAttributeString("rel", LinkRel)
-		n.SetAttributeString("target", "_blank")
+		n.SetAttribute("rel", text.NewMultiLineValueFromString(LinkRel, text.IdentityDecoder))
+		n.SetAttribute("target", text.NewMultiLineValueFromString("_blank", text.IdentityDecoder))
 	}
 }
 
@@ -165,16 +168,15 @@ func insideLink(n ast.Node) bool {
 	return false
 }
 
-// linkDestination is the address a link or an autolink points to, its
-// character references resolved as the renderer resolves them.
+// linkDestination is the address a link or an autolink points to as the
+// renderer writes it: decoded — its escapes and character references
+// resolved — and then escaped as a URL. An e-mail autolink's address carries
+// its mailto: already.
 func linkDestination(n ast.Node, source []byte) string {
 	if a, ok := n.(*ast.AutoLink); ok {
-		if a.AutoLinkType == ast.AutoLinkEmail {
-			return "mailto:" + string(a.URL(source))
-		}
-		return string(util.URLEscape(a.URL(source), false))
+		return string(util.URLEscape([]byte(a.Destination.Value(source))))
 	}
-	return string(util.URLEscape(n.(*ast.Link).Destination, true))
+	return string(util.URLEscape([]byte(n.(*ast.Link).Destination.Value(source))))
 }
 
 // allowedLink says whether a link may point at the address: an http, https or
@@ -190,8 +192,8 @@ func allowedLink(destination string) bool {
 // attachmentImage is the path an image is shown from, when its address names a
 // raster attachment of the ticket — by its path, on this installation's host
 // or written with another — and false otherwise.
-func attachmentImage(destination []byte, images Images) (string, bool) {
-	u, err := url.Parse(strings.TrimSpace(string(util.URLEscape(destination, true))))
+func attachmentImage(destination string, images Images) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(string(util.URLEscape([]byte(destination)))))
 	if err != nil || (u.Scheme != "" && u.Scheme != "http" && u.Scheme != "https") {
 		return "", false
 	}
@@ -205,56 +207,38 @@ func attachmentImage(destination []byte, images Images) (string, bool) {
 
 // unwrap replaces a link or an image by what it shows: its text, or for an
 // autolink the address as text.
-func unwrap(n ast.Node, source []byte) {
+func unwrap(n ast.Node) {
 	parent := n.Parent()
 	if a, ok := n.(*ast.AutoLink); ok {
-		parent.ReplaceChild(parent, n, ast.NewString(a.Label(source)))
+		parent.ReplaceChild(n, ast.NewText(a.Label))
 		return
 	}
 	for c := n.FirstChild(); c != nil; {
 		next := c.NextSibling()
-		parent.InsertBefore(parent, n, c)
+		parent.InsertBefore(n, c)
 		c = next
 	}
-	parent.RemoveChild(parent, n)
+	parent.RemoveChild(n)
 }
 
-// rawAsText renders raw HTML, inline and as a block, as the text it is.
-type rawAsText struct{}
-
-func (rawAsText) RegisterFuncs(r renderer.NodeRendererFuncRegisterer) {
-	r.Register(ast.KindRawHTML, renderRawInline)
-	r.Register(ast.KindHTMLBlock, renderRawBlock)
-}
-
-func renderRawInline(w util.BufWriter, source []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+// renderRawInline renders inline raw HTML as the text it is.
+func renderRawInline(w io.Writer, source []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		segments := n.(*ast.RawHTML).Segments
-		for i := range segments.Len() {
-			segment := segments.At(i)
-			_, _ = w.Write(util.EscapeHTML(segment.Value(source)))
-		}
+		_, _ = w.Write(util.EscapeHTML(n.(*ast.RawHTML).Value.Bytes(source)))
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func renderRawBlock(w util.BufWriter, source []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+// renderRawBlock renders a block of raw HTML, its closing line included, as
+// the text it is, in a paragraph.
+func renderRawBlock(w io.Writer, source []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
-	block := n.(*ast.HTMLBlock)
-	var raw []byte
-	lines := block.Lines()
-	for i := range lines.Len() {
-		line := lines.At(i)
-		raw = append(raw, line.Value(source)...)
-	}
-	if block.HasClosure() {
-		raw = append(raw, block.ClosureLine.Value(source)...)
-	}
-	_, _ = w.WriteString("<p>")
+	raw := n.(*ast.HTMLBlock).Value.Bytes(source)
+	_, _ = io.WriteString(w, "<p>")
 	_, _ = w.Write(util.EscapeHTML(bytes.TrimRight(raw, "\r\n")))
-	_, _ = w.WriteString("</p>\n")
+	_, _ = io.WriteString(w, "</p>\n")
 	return ast.WalkSkipChildren, nil
 }
 

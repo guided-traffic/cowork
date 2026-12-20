@@ -260,7 +260,7 @@ request, H-14 as well.
 
 ## The pods
 
-The backend image is `gcr.io/distroless/static-debian12:nonroot`, one static binary, no
+The backend image is `gcr.io/distroless/static-debian13:nonroot`, one static binary, no
 shell; the chart runs it as UID/GID 65532, and the migration init container and the migration
 Job run the same image with the same security contexts. The Job, which runs before the release's
 own ServiceAccount exists, runs as the namespace's `default` one — or as `serviceAccount.name` when

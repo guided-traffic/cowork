@@ -67,7 +67,7 @@ TEST_DATABASE_TLS_URL ?= postgres://postgres:postgres@localhost:$(POSTGRES_TLS_P
 # runs `silo server /data` for the command `server /data`. The keys are
 # development values.
 # renovate: datasource=docker depName=docker.io/pgsty/silo
-MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-10-18T00-00-00Z@sha256:2636fc4155d9a7e41ff58cdb65ddd13ba9304e67184e13c25bc5cb34016269d7
+MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
 MINIO_CONTAINER ?= cowork-minio
 MINIO_PORT ?= 9000
 MINIO_ACCESS_KEY ?= cowork
@@ -80,6 +80,9 @@ TEST_S3_ENDPOINT ?= http://localhost:$(MINIO_PORT)
 # copied into the container, not mounted: CI starts it on a self-hosted
 # runner's Docker daemon, which need not see the job's files. Its issuer
 # follows DEX_PORT. Every credential in it is a development value.
+# Held at v2.45.1: v2.46.0 and v2.46.1 deadlock the refresh grant on memory
+# storage (dexidp/dex#5017, fixed on master by #4991, in no release yet), and
+# the refresh tests of the integration tier hang on it.
 # renovate: datasource=docker depName=ghcr.io/dexidp/dex
 DEX_IMAGE ?= ghcr.io/dexidp/dex:v2.45.1@sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462
 DEX_CONTAINER ?= cowork-dex
@@ -111,23 +114,24 @@ KUBECONFORM ?= $(LOCALBIN)/kubeconform-$(KUBECONFORM_VERSION)
 
 ## Tool Versions
 # renovate: datasource=go depName=github.com/golangci/golangci-lint/v2/cmd/golangci-lint
-GOLANGCI_LINT_VERSION ?= v2.14.0
+GOLANGCI_LINT_VERSION ?= v2.16.0
 # renovate: datasource=go depName=github.com/fzipp/gocyclo/cmd/gocyclo
 GOCYCLO_VERSION ?= v0.6.0
 # renovate: datasource=go depName=github.com/securego/gosec/v2/cmd/gosec
-GOSEC_VERSION ?= v2.29.0
-# gosec v2.29.0 is built against a golang.org/x/tools that cannot read the
-# export data of Go 1.27.2 ("export data version 5 is greater than maximum
-# supported version 4"), so every package fails to type-check; it is built
-# here with this x/tools until a gosec release carries one that can.
+GOSEC_VERSION ?= v2.30.0
+# gosec is built with this golang.org/x/tools, not the one its release
+# requires: gosec v2.29.0 required one that could not read the export data of
+# Go 1.27.2, so every package failed to type-check. gosec v2.30.0 requires
+# v0.52.0, which reads that of Go 1.27.5. The pin must not fall below what the
+# gosec release requires, or go get refuses the pair.
 # renovate: datasource=go depName=golang.org/x/tools
-GOSEC_XTOOLS_VERSION ?= v0.51.0
+GOSEC_XTOOLS_VERSION ?= v0.54.0
 # renovate: datasource=go depName=golang.org/x/vuln/cmd/govulncheck
-GOVULNCHECK_VERSION ?= v1.8.0
+GOVULNCHECK_VERSION ?= v1.11.0
 # renovate: datasource=go depName=github.com/sqlc-dev/sqlc/cmd/sqlc
 SQLC_VERSION ?= v1.31.1
 # renovate: datasource=go depName=github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
-OAPI_CODEGEN_VERSION ?= v2.8.0
+OAPI_CODEGEN_VERSION ?= v2.9.0
 # renovate: datasource=go depName=github.com/yannh/kubeconform/cmd/kubeconform
 KUBECONFORM_VERSION ?= v0.8.0
 
@@ -139,9 +143,9 @@ KUBECONFORM_VERSION ?= v0.8.0
 # example names another release, so a version Renovate moves is the moment to
 # update the example or to say it is stale.
 # renovate: datasource=github-releases depName=cloudnative-pg/cloudnative-pg
-CNPG_VERSION ?= v1.30.1
+CNPG_VERSION ?= v1.31.0
 # renovate: datasource=github-releases depName=pgsty/silo
-SILO_VERSION ?= RELEASE.2026-09-16T00-00-00Z
+SILO_VERSION ?= RELEASE.2026-12-16T00-00-00Z
 EXAMPLES_DIR = deploy/examples
 EXAMPLES_SCHEMAS = $(LOCALBIN)/examples-schemas
 SILO_CHART = $(LOCALBIN)/silo-chart-$(SILO_VERSION)

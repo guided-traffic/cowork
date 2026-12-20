@@ -1487,7 +1487,7 @@ frontend:
       enabled: false
       image:
         repository: nginx/nginx-prometheus-exporter
-        tag: "1.5.3"
+        tag: "1.5.4"
         pullPolicy: IfNotPresent
       port: 9113                      # the container port nginx-metrics, no authentication
       resources:
