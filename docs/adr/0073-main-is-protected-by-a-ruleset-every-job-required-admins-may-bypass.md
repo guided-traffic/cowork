@@ -41,7 +41,21 @@ Vulnerability Check, Cyclomatic Complexity, Malware Scan (Source Code), Unit Tes
 Integration Tests (PostgreSQL), Frontend (lint, test, build), Helm Chart, Container Malware
 Scan (backend), Container Malware Scan (frontend), Combined Coverage Report, Release Tooling,
 and the end-to-end job once it exists ([ADR 0056](0056-end-to-end-playwright-against-the-built-containers-with-two-identities.md)
-D4); the branch must be up to date; linear history; no force push; no deletion.
+D4); ~~the branch must be up to date~~; linear history; no force push; no deletion. *(Amended
+2026-12-20 by the owner: a merge queue in place of the up-to-date rule. A pull request whose checks
+passed is queued — by auto-merge, Renovate's included, or by hand —, the queue builds it on top of
+`main` and of the entries ahead of it as a `merge_group` run of "Test and Release" with the same
+required checks, and squashes what passes onto `main`; up to five entries build and merge together
+when they are all green, the queue waits up to five minutes to gather them, and a build has sixty
+minutes to report. Under the up-to-date rule every merge put every other open pull request behind,
+and with Renovate's run as the only rebase thirty-seven pull requests had piled up by 2026-12-19;
+the queue keeps the guarantee — what lands was tested on what it lands on — without the rebase.
+Over the up-to-date rule with Renovate rebasing every three hours, which the owner had for half a
+day. The cost: every change runs the pipeline twice, on the pull request and in the queue; and a
+`merge_group` run holds the workflow's secrets also for a pull request from a fork once it is
+queued, which a `pull_request` run from a fork never does —
+[docs/security/release-pipeline.md](../security/release-pipeline.md), H-59. The bypass of D2 is
+unchanged: a bypassing push skips the queue as it skipped the rule.)*
 
 **D2 — The organisation's administrators are on the bypass list.** A bypass is for an
 emergency; it is not the way work lands. Every bypass is recorded by GitHub on the pull
@@ -64,7 +78,8 @@ gains nothing from the pipeline and would run it twice, once on the pull request
 squash commit's title taken from the pull request title so semantic-release reads a
 conventional commit; auto-merge enabled so Renovate's platform automerge works
 ([`renovate.json`](../../renovate.json) sets `platformAutomerge`); head branches deleted on
-merge.
+merge. *(Amended 2026-12-20: auto-merge of a pull request queues it in D1's merge queue, which
+squashes; `release.yml` runs on `merge_group`.)*
 
 **D4 — A second ruleset protects release tags:** `v*` may be created only by the GitHub App
 semantic-release runs as; nobody pushes a release tag by hand.

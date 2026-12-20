@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - main
+  # The merge queue of main builds every queued change on top of main and the changes ahead of it,
+  # and merges what passes (docs/adr/0073 D1); the required checks run here for it.
+  merge_group:
   workflow_dispatch:
 
 concurrency:

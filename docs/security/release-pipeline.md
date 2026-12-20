@@ -15,14 +15,14 @@ actions (`actions/*`) only, with the workflow's job token.
 
 | Workflow, job | Runs at | Holds | Third-party actions, as named |
 |---|---|---|---|
-| [`release.yml`](../../.github/workflows/release.yml) `container-malware-scan`, one leg per image | every push to `main`, every pull request for `main` — Renovate's among them —, a manual start | `DOCKERHUB_PAT`, the token the release build publishes `guidedtraffic/cowork-backend` and `guidedtraffic/cowork-frontend` with; the workflow's job token: `contents` read, `pull-requests` and `issues` write | `docker/setup-buildx-action@v4` (before the login), `docker/login-action@v4`, `docker/build-push-action@v7`, `aquasecurity/trivy-action@v0.36.0` twice |
+| [`release.yml`](../../.github/workflows/release.yml) `container-malware-scan`, one leg per image | every push to `main`, every pull request for `main` — Renovate's among them —, every build of the merge queue, a manual start | `DOCKERHUB_PAT`, the token the release build publishes `guidedtraffic/cowork-backend` and `guidedtraffic/cowork-frontend` with; the workflow's job token: `contents` read, `pull-requests` and `issues` write | `docker/setup-buildx-action@v4` (before the login), `docker/login-action@v4`, `docker/build-push-action@v7`, `aquasecurity/trivy-action@v0.36.0` twice |
 | `release.yml` `helm` | the same | the workflow's job token | `azure/setup-helm@v5` |
 | `release.yml` `coverage-report` | the same | job token: `contents` read, `pull-requests` write | `marocchino/sticky-pull-request-comment@v4`, on a pull request |
 | `release.yml` `semantic-release` | a push to `main` | `APP_CLIENT_ID` and `APP_PRIVATE_KEY` in the step that makes the GitHub App installation token, and the token, with `contents` write, from then on; job token: `contents`, `issues`, `pull-requests` and `id-token` write | none; the release tooling's npm packages from [`package-lock.json`](../../package-lock.json), installed by `npm ci` and then checked by `npm audit signatures`, before semantic-release runs |
 | [`build.yml`](../../.github/workflows/build.yml) `build`, one leg per image | a published release | `DOCKERHUB_PAT`, `PRIMEUI_LICENSE`; the workflow's job token: `contents`, `pages`, `attestations` and `id-token` write, `actions` read — the job declares no `permissions:` of its own | `docker/setup-qemu-action@v4` and `docker/setup-buildx-action@v4` (before the login), `docker/login-action@v4`, `docker/metadata-action@v6`, `docker/build-push-action@v7`, `anchore/sbom-action@v0`, `softprops/action-gh-release@v3`, `docker/scout-action@v1`, which takes `DOCKERHUB_PAT` as its input `dockerhub-password` |
 | `build.yml` `release-mcp` | a published release | job token: `contents`, `id-token` and `attestations` write | `softprops/action-gh-release@v3` |
 | `build.yml` `release-helm-gh` | a published release | job token: `contents` and `pages` write | `azure/setup-helm@v5`, `softprops/action-gh-release@v3` |
-| [`renovate.yml`](../../.github/workflows/renovate.yml) `renovate` | every three hours, Berlin time, a manual start | the GitHub App installation token with every permission of the App — the step that makes it passes no `permission-*` input | `renovatebot/github-action@v48.0.3`, which takes that token as its input `token` |
+| [`renovate.yml`](../../.github/workflows/renovate.yml) `renovate` | every night at 02:00 Berlin time, a manual start | the GitHub App installation token with every permission of the App — the step that makes it passes no `permission-*` input | `renovatebot/github-action@v48.0.3`, which takes that token as its input `token` |
 
 A third-party action reaches more than its inputs:
 
@@ -70,8 +70,14 @@ checks are green, before anyone has read the new code; a commit SHA in the workf
 run out. What a compromised step could do with the token: push an image under `guidedtraffic/` —
 `cowork-backend` and `cowork-frontend` among it — that installations then pull. No attack path
 exists without a compromised upstream of one of these actions. A read-only Docker Hub token for the
-scan would close it for pull requests; the owner kept the publishing token. Mitigation: none in this
-repository.
+scan would close it for pull requests; the owner kept the publishing token. Since the merge queue
+(ADR 0073 D1) the job also runs for every queued change as `merge_group`, with the repository's
+secrets, also for a pull request from a fork, which its own `pull_request` run gets none for: the code
+of an outside contributor's pull request — its Containerfiles, its `Makefile`, the install scripts of
+its `package-lock.json` — runs beside `DOCKERHUB_PAT` once a person with write access queues it,
+before it is merged. Queueing is that person's decision as merging was, and no fork has opened a
+pull request yet. Mitigation: none in this repository; reading a fork's pull request before turning
+on its auto-merge is the only gate.
 
 <a id="h-60"></a>
 ### H-60 — An action runs from a tag its repository can move

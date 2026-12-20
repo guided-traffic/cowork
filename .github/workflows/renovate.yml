@@ -1,10 +1,9 @@
 name: Renovate Application
 on:
-  # Every three hours, Berlin time: under main's up-to-date rule a run rebases the pull requests
-  # that fell behind and one of them lands per pipeline, so a daily run left the rest waiting a day
-  # each (docs/adr/0003 D9).
+  # Daily at 2 a.m. Berlin time: main's merge queue lands a green pull request without another run
+  # (docs/adr/0003 D9, docs/adr/0073 D1).
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '0 2 * * *'
       timezone: "Europe/Berlin"
   # Manual trigger
   workflow_dispatch:
