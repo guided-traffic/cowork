@@ -67,7 +67,7 @@ TEST_DATABASE_TLS_URL ?= postgres://postgres:postgres@localhost:$(POSTGRES_TLS_P
 # runs `silo server /data` for the command `server /data`. The keys are
 # development values.
 # renovate: datasource=docker depName=docker.io/pgsty/silo
-MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
+MINIO_IMAGE ?= docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8
 MINIO_CONTAINER ?= cowork-minio
 MINIO_PORT ?= 9000
 MINIO_ACCESS_KEY ?= cowork
@@ -118,7 +118,7 @@ GOLANGCI_LINT_VERSION ?= v2.16.0
 # renovate: datasource=go depName=github.com/fzipp/gocyclo/cmd/gocyclo
 GOCYCLO_VERSION ?= v0.6.0
 # renovate: datasource=go depName=github.com/securego/gosec/v2/cmd/gosec
-GOSEC_VERSION ?= v2.30.0
+GOSEC_VERSION ?= v2.31.0
 # gosec is built with this golang.org/x/tools, not the one its release
 # requires: gosec v2.29.0 required one that could not read the export data of
 # Go 1.27.2, so every package failed to type-check. gosec v2.30.0 requires
@@ -129,7 +129,7 @@ GOSEC_XTOOLS_VERSION ?= v0.54.0
 # renovate: datasource=go depName=golang.org/x/vuln/cmd/govulncheck
 GOVULNCHECK_VERSION ?= v1.11.0
 # renovate: datasource=go depName=github.com/sqlc-dev/sqlc/cmd/sqlc
-SQLC_VERSION ?= v1.31.1
+SQLC_VERSION ?= v1.32.0
 # renovate: datasource=go depName=github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
 OAPI_CODEGEN_VERSION ?= v2.9.0
 # renovate: datasource=go depName=github.com/yannh/kubeconform/cmd/kubeconform
@@ -145,7 +145,7 @@ KUBECONFORM_VERSION ?= v0.8.0
 # renovate: datasource=github-releases depName=cloudnative-pg/cloudnative-pg
 CNPG_VERSION ?= v1.31.0
 # renovate: datasource=github-releases depName=pgsty/silo
-SILO_VERSION ?= RELEASE.2026-12-16T00-00-00Z
+SILO_VERSION ?= RELEASE.2026-12-26T00-00-00Z
 EXAMPLES_DIR = deploy/examples
 EXAMPLES_SCHEMAS = $(LOCALBIN)/examples-schemas
 SILO_CHART = $(LOCALBIN)/silo-chart-$(SILO_VERSION)
